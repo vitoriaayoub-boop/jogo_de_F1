@@ -1,0 +1,3285 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>F1 Paddock Pro — Simulador & Telemetria Oficial</title>
+    <!-- Fontes Esportivas e Técnicas -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,400;0,600;0,700;1,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS para Layout Responsivo e Utilitários -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome para Ícones Técnicos -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --f1-red: #e10600;
+            --f1-dark: #101014;
+            --f1-panel: #18181f;
+            --f1-border: #2a2a35;
+            --f1-accent: #00d2be;
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: var(--f1-dark);
+            color: #ffffff;
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+        }
+
+        .font-f1 {
+            font-family: 'Chakra Petch', sans-serif;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+
+        .font-mono-tech {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        /* Padrão de Fibra de Carbono Sutil */
+        .carbon-bg {
+            background-color: #121217;
+            background-image: 
+                linear-gradient(45deg, #17171e 25%, transparent 25%), 
+                linear-gradient(-45deg, #17171e 25%, transparent 25%), 
+                linear-gradient(45deg, transparent 75%, #17171e 75%), 
+                linear-gradient(-45deg, transparent 75%, #17171e 75%);
+            background-size: 16px 16px;
+            background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+        }
+
+        /* Corte Diagonal estilo F1 TV */
+        .f1-card {
+            background: rgba(24, 24, 31, 0.95);
+            border: 1px solid var(--f1-border);
+            border-top-right-radius: 16px;
+            border-bottom-left-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+            transition: all 0.2s ease;
+        }
+
+        .f1-card:hover {
+            border-color: #454555;
+        }
+
+        .f1-card.selected {
+            border-color: var(--f1-red);
+            box-shadow: 0 0 20px rgba(225, 6, 0, 0.25);
+        }
+
+        .f1-btn-primary {
+            background: linear-gradient(135deg, #e10600 0%, #a80400 100%);
+            color: white;
+            font-family: 'Chakra Petch', sans-serif;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            border-top-right-radius: 14px;
+            border-bottom-left-radius: 10px;
+            transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+        }
+
+        .f1-btn-primary:hover {
+            filter: brightness(1.12);
+            box-shadow: 0 0 20px rgba(225, 6, 0, 0.5);
+            transform: translateY(-1px);
+        }
+
+        .f1-btn-primary:active {
+            transform: translateY(1px);
+        }
+
+        .nav-tab {
+            position: relative;
+            font-family: 'Chakra Petch', sans-serif;
+            font-weight: 600;
+            text-transform: uppercase;
+            transition: color 0.2s;
+        }
+
+        .nav-tab.active {
+            color: #ffffff;
+        }
+
+        .nav-tab.active::after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background-color: var(--f1-red);
+            border-radius: 2px;
+        }
+
+        /* Sliders customizados */
+        input[type="range"] {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 6px;
+            background: #2c2c38;
+            border-radius: 4px;
+            outline: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 4px;
+            background: var(--f1-red);
+            cursor: pointer;
+            border: 2px solid #fff;
+        }
+
+        /* Animação de Rádio da Equipe */
+        @keyframes pulseWave {
+            0%, 100% { height: 4px; }
+            50% { height: 16px; }
+        }
+        .eq-bar {
+            width: 3px;
+            background-color: #00d2be;
+            animation: pulseWave 0.6s infinite ease-in-out;
+        }
+        .eq-bar:nth-child(2) { animation-delay: 0.15s; }
+        .eq-bar:nth-child(3) { animation-delay: 0.3s; }
+        .eq-bar:nth-child(4) { animation-delay: 0.45s; }
+
+        /* Scrollbar personalizada */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #101014;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #333342;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--f1-red);
+        }
+
+        #race-canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            background: #1a2e1a;
+        }
+    </style>
+</head>
+<body class="carbon-bg min-h-screen flex flex-col">
+
+    <!-- NOTIFICAÇÃO / TOAST CUSTOMIZADO (Substitui alert) -->
+    <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- =====================================================================
+         TELA 1: PADDOCK HUB (MENU PRINCIPAL, GARAGEM, PERSONALIZAÇÃO, CIRCUITO)
+         ===================================================================== -->
+    <div id="paddock-screen" class="flex-1 flex flex-col max-w-7xl w-full mx-auto px-3 sm:px-6 py-4">
+        
+        <!-- Cabeçalho Oficial Paddock -->
+        <header class="flex flex-col md:flex-row items-center justify-between gap-4 pb-4 border-b border-[#2a2a35]">
+            <div class="flex items-center gap-3">
+                <div class="bg-[#e10600] px-3 py-1.5 rounded-tr-xl rounded-bl-lg font-f1 font-bold text-2xl italic tracking-tighter shadow-lg">
+                    F1
+                </div>
+                <div>
+                    <h1 class="font-f1 text-xl sm:text-2xl font-bold tracking-wider flex items-center gap-2">
+                        PADDOCK PRO <span class="text-xs bg-[#2a2a35] text-gray-300 px-2 py-0.5 rounded font-mono-tech">TEMPORADA 2026</span>
+                    </h1>
+                    <p class="text-xs text-gray-400">Centro de Telemetria, Engenharia & Simulação de Grande Prêmio</p>
+                </div>
+            </div>
+
+            <!-- Resumo Rápido da Configuração Atual -->
+            <div class="flex flex-wrap items-center justify-center gap-3 bg-[#18181f] border border-[#2a2a35] px-4 py-2 rounded-xl text-xs">
+                <div class="flex items-center gap-2">
+                    <span id="header-team-dot" class="w-3 h-3 rounded-full bg-red-600"></span>
+                    <span class="text-gray-400">Equipe:</span>
+                    <strong id="header-team-name" class="font-f1 text-white">Scuderia Rossa</strong>
+                </div>
+                <span class="text-gray-600">|</span>
+                <div>
+                    <span class="text-gray-400">Piloto:</span>
+                    <strong id="header-driver-name" class="font-f1 text-white">C. Leclerc (#16)</strong>
+                </div>
+                <span class="text-gray-600">|</span>
+                <div>
+                    <span class="text-gray-400">GP:</span>
+                    <strong id="header-track-name" class="font-f1 text-[#e10600]">Interlagos</strong>
+                </div>
+            </div>
+        </header>
+
+        <!-- Navegação por Abas -->
+        <nav class="flex items-center justify-between border-b border-[#2a2a35] mt-3 overflow-x-auto">
+            <div class="flex gap-6 sm:gap-8 px-1">
+                <button onclick="switchTab('garage')" id="tab-btn-garage" class="nav-tab active py-3 text-sm sm:text-base text-gray-400 hover:text-white whitespace-nowrap flex items-center gap-2">
+                    <i class="fa-solid fa-warehouse text-[#e10600]"></i> 1. Garagem & Piloto
+                </button>
+                <button onclick="switchTab('setup')" id="tab-btn-setup" class="nav-tab py-3 text-sm sm:text-base text-gray-400 hover:text-white whitespace-nowrap flex items-center gap-2">
+                    <i class="fa-solid fa-sliders text-[#e10600]"></i> 2. Pintura & Setup Técnico
+                </button>
+                <button onclick="switchTab('calendar')" id="tab-btn-calendar" class="nav-tab py-3 text-sm sm:text-base text-gray-400 hover:text-white whitespace-nowrap flex items-center gap-2">
+                    <i class="fa-solid fa-flag-checkered text-[#e10600]"></i> 3. Calendário (23 GPs)
+                </button>
+                <button onclick="switchTab('career')" id="tab-btn-career" class="nav-tab py-3 text-sm sm:text-base text-gray-400 hover:text-white whitespace-nowrap flex items-center gap-2">
+                    <i class="fa-solid fa-trophy text-amber-400"></i> 4. Carreira & Pódios
+                </button>
+            </div>
+
+            <button onclick="startRace()" class="f1-btn-primary px-5 py-2.5 text-sm sm:text-base flex items-center gap-2 shrink-0 my-1.5">
+                <i class="fa-solid fa-play"></i> INICIAR CORRIDA
+            </button>
+        </nav>
+
+        <!-- PAINEL DE INSTRUÇÕES DE CONTROLES (VISÍVEL LOGO NO INÍCIO) -->
+        <div class="mt-4 bg-[#181822]/95 border border-[#2f2f3d] border-l-4 border-l-[#00d2be] rounded-xl p-3.5 shadow-lg">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                <span class="font-f1 text-xs sm:text-sm font-bold text-[#00d2be] flex items-center gap-2">
+                    <i class="fa-solid fa-gamepad"></i> COMANDOS DE PILOTAGEM (TECLADO & TOUCH)
+                </span>
+                <span class="text-[11px] text-gray-400">Dica: Use o vácuo + DRS nas retas para ultrapassar!</span>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 text-xs">
+                <div class="bg-[#111117] border border-[#2a2a35] rounded-lg px-2.5 py-2 flex items-center gap-2">
+                    <kbd class="bg-[#252532] border border-[#3f3f52] text-white font-mono-tech font-bold px-2 py-0.5 rounded text-[11px]">W / ↑</kbd>
+                    <span class="text-gray-200 font-medium">Acelerar</span>
+                </div>
+                <div class="bg-[#111117] border border-[#2a2a35] rounded-lg px-2.5 py-2 flex items-center gap-2">
+                    <kbd class="bg-[#252532] border border-[#3f3f52] text-white font-mono-tech font-bold px-2 py-0.5 rounded text-[11px]">S / ↓</kbd>
+                    <span class="text-gray-200 font-medium">Frear / Ré</span>
+                </div>
+                <div class="bg-[#111117] border border-[#2a2a35] rounded-lg px-2.5 py-2 flex items-center gap-2">
+                    <kbd class="bg-[#252532] border border-[#3f3f52] text-white font-mono-tech font-bold px-2 py-0.5 rounded text-[11px]">A D / ← →</kbd>
+                    <span class="text-gray-200 font-medium">Curvas</span>
+                </div>
+                <div class="bg-[#111117] border border-[#2a2a35] rounded-lg px-2.5 py-2 flex items-center gap-2">
+                    <kbd class="bg-emerald-950 border border-emerald-500/50 text-emerald-300 font-mono-tech font-bold px-2 py-0.5 rounded text-[11px]">E</kbd>
+                    <span class="text-gray-200 font-medium">Ativar DRS</span>
+                </div>
+                <div class="bg-[#111117] border border-[#2a2a35] rounded-lg px-2.5 py-2 flex items-center gap-2">
+                    <kbd class="bg-cyan-950 border border-cyan-500/50 text-cyan-300 font-mono-tech font-bold px-2 py-0.5 rounded text-[11px]">ESPAÇO</kbd>
+                    <span class="text-gray-200 font-medium">Boost ERS</span>
+                </div>
+                <div class="bg-[#111117] border border-[#2a2a35] rounded-lg px-2.5 py-2 flex items-center gap-2">
+                    <kbd class="bg-amber-950 border border-amber-500/50 text-amber-300 font-mono-tech font-bold px-2 py-0.5 rounded text-[11px]">P</kbd>
+                    <span class="text-gray-200 font-medium">Chamar Box</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- CONTEÚDO DAS ABAS -->
+        <main class="flex-1 py-5">
+
+            <!-- ABA 1: GARAGEM & PILOTOS -->
+            <section id="tab-garage" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Lista de Escuderias (7 colunas) -->
+                <div class="lg:col-span-7 flex flex-col gap-3">
+                    <div class="flex items-center justify-between">
+                        <h2 class="font-f1 text-lg font-bold text-gray-200 flex items-center gap-2">
+                            <span class="w-1.5 h-5 bg-[#e10600] inline-block"></span> ESCOLHA SUA ESCUDERIA
+                        </h2>
+                        <span class="text-xs text-gray-400">10 Equipes Oficiais</span>
+                    </div>
+                    <div id="teams-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[540px] overflow-y-auto pr-1">
+                        <!-- Preenchido via JS -->
+                    </div>
+                </div>
+
+                <!-- Detalhes da Equipe e Escolha de Piloto (5 colunas) -->
+                <div class="lg:col-span-5 flex flex-col gap-4">
+                    <div class="f1-card p-5">
+                        <div class="flex items-center justify-between border-b border-[#2a2a35] pb-3 mb-4">
+                            <div>
+                                <span class="text-xs text-gray-400 uppercase tracking-wider">Telemetria do Chassi</span>
+                                <h3 id="detail-team-name" class="font-f1 text-2xl font-bold">Scuderia Rossa</h3>
+                            </div>
+                            <div id="detail-team-badge" class="w-12 h-12 rounded-xl flex items-center justify-center font-f1 font-bold text-xl shadow-inner border border-white/10">
+                                SR
+                            </div>
+                        </div>
+
+                        <!-- Barras de Desempenho da Equipe -->
+                        <div class="space-y-3 mb-5">
+                            <div>
+                                <div class="flex justify-between text-xs mb-1">
+                                    <span class="text-gray-300"><i class="fa-solid fa-bolt text-yellow-400 mr-1"></i> Unidade de Potência (Motor)</span>
+                                    <span id="stat-engine-val" class="font-mono-tech font-bold">94/100</span>
+                                </div>
+                                <div class="w-full bg-[#252530] h-2 rounded-full overflow-hidden">
+                                    <div id="stat-engine-bar" class="bg-[#e10600] h-full transition-all duration-300" style="width: 94%"></div>
+                                </div>
+                            </div>
+                            <div>
+                                <div class="flex justify-between text-xs mb-1">
+                                    <span class="text-gray-300"><i class="fa-solid fa-wind text-cyan-400 mr-1"></i> Aerodinâmica & Downforce</span>
+                                    <span id="stat-aero-val" class="font-mono-tech font-bold">91/100</span>
+                                </div>
+                                <div class="w-full bg-[#252530] h-2 rounded-full overflow-hidden">
+                                    <div id="stat-aero-bar" class="bg-cyan-400 h-full transition-all duration-300" style="width: 91%"></div>
+                                </div>
+                            </div>
+                            <div>
+                                <div class="flex justify-between text-xs mb-1">
+                                    <span class="text-gray-300"><i class="fa-solid fa-shield-halved text-emerald-400 mr-1"></i> Confiabilidade & Pit Crew</span>
+                                    <span id="stat-rel-val" class="font-mono-tech font-bold">88/100</span>
+                                </div>
+                                <div class="w-full bg-[#252530] h-2 rounded-full overflow-hidden">
+                                    <div id="stat-rel-bar" class="bg-emerald-400 h-full transition-all duration-300" style="width: 88%"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Seleção de Piloto Titular ou Personalizado -->
+                        <h4 class="font-f1 text-sm font-bold text-gray-300 mb-2 flex items-center justify-between">
+                            <span>PILOTO TITULAR</span>
+                            <button onclick="toggleCustomDriverForm()" id="btn-custom-driver" class="text-xs text-[#00d2be] hover:underline font-sans normal-case">
+                                + Criar Piloto Personalizado
+                            </button>
+                        </h4>
+
+                        <div id="drivers-list" class="grid grid-cols-1 gap-2.5">
+                            <!-- Pilotos da equipe preenchidos via JS -->
+                        </div>
+
+                        <!-- Formulário de Piloto Personalizado (Oculto por padrão) -->
+                        <div id="custom-driver-box" class="hidden mt-3 p-3.5 bg-[#121217] border border-[#00d2be]/40 rounded-xl space-y-3">
+                            <div class="flex items-center justify-between">
+                                <span class="font-f1 text-xs font-bold text-[#00d2be]">FICHA DO PILOTO PERSONALIZADO</span>
+                                <button onclick="toggleCustomDriverForm()" class="text-xs text-gray-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+                            </div>
+                            <div class="grid grid-cols-3 gap-2">
+                                <div class="col-span-2">
+                                    <label class="text-[11px] text-gray-400 block mb-1">Nome do Piloto</label>
+                                    <input type="text" id="custom-driver-name" value="A. Senna Jr" maxlength="18" class="w-full bg-[#1d1d26] border border-[#333342] rounded px-2.5 py-1.5 text-sm text-white focus:border-[#e10600] outline-none">
+                                </div>
+                                <div>
+                                    <label class="text-[11px] text-gray-400 block mb-1">Sigla (3 Letras)</label>
+                                    <input type="text" id="custom-driver-code" value="SEN" maxlength="3" class="w-full bg-[#1d1d26] border border-[#333342] rounded px-2.5 py-1.5 text-sm text-white uppercase font-mono-tech focus:border-[#e10600] outline-none">
+                                </div>
+                            </div>
+                            <button onclick="applyCustomDriver()" class="w-full bg-[#00d2be] text-black font-f1 font-bold text-xs py-2 rounded-lg hover:brightness-110 transition">
+                                CONFIRMAR PILOTO NO COCKPIT
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ABA 2: PINTURA & SETUP TÉCNICO -->
+            <section id="tab-setup" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6">
+                
+                <!-- Preview Visual do Carro e Pintura (5 colunas) -->
+                <div class="lg:col-span-5 flex flex-col gap-4">
+                    <div class="f1-card p-5 flex flex-col items-center">
+                        <div class="w-full flex justify-between items-center mb-2">
+                            <span class="font-f1 text-sm font-bold text-gray-300">ESTÚDIO DE PINTURA (LIVERY)</span>
+                            <span class="text-xs font-mono-tech bg-[#252530] px-2 py-0.5 rounded text-gray-300">CHASSI 2026</span>
+                        </div>
+
+                        <!-- Canvas de Preview do Carro F1 em Alta Definição -->
+                        <div class="w-full h-56 bg-[#111116] rounded-xl border border-[#2a2a35] relative flex items-center justify-center overflow-hidden my-2">
+                            <canvas id="car-preview-canvas" width="360" height="220"></canvas>
+                            <div class="absolute bottom-2 left-3 text-[10px] font-mono-tech text-gray-500">VISÃO AÉREA // AERODINÂMICA ATIVA</div>
+                        </div>
+
+                        <!-- Controles de Cor e Número -->
+                        <div class="w-full grid grid-cols-2 sm:grid-cols-4 gap-3 mt-3">
+                            <div class="bg-[#121217] p-2.5 rounded-lg border border-[#2a2a35]">
+                                <label class="text-[11px] text-gray-400 block mb-1">Cor Primária</label>
+                                <div class="flex items-center gap-2">
+                                    <input type="color" id="livery-primary" value="#e10600" onchange="updateLiveryFromUI()" class="w-8 h-8 rounded cursor-pointer bg-transparent border-0">
+                                    <span id="hex-primary" class="text-[11px] font-mono-tech text-gray-300">#E10600</span>
+                                </div>
+                            </div>
+                            <div class="bg-[#121217] p-2.5 rounded-lg border border-[#2a2a35]">
+                                <label class="text-[11px] text-gray-400 block mb-1">Cor Secundária</label>
+                                <div class="flex items-center gap-2">
+                                    <input type="color" id="livery-secondary" value="#ffffff" onchange="updateLiveryFromUI()" class="w-8 h-8 rounded cursor-pointer bg-transparent border-0">
+                                    <span id="hex-secondary" class="text-[11px] font-mono-tech text-gray-300">#FFFFFF</span>
+                                </div>
+                            </div>
+                            <div class="bg-[#121217] p-2.5 rounded-lg border border-[#2a2a35]">
+                                <label class="text-[11px] text-gray-400 block mb-1">Capacete</label>
+                                <div class="flex items-center gap-2">
+                                    <input type="color" id="livery-helmet" value="#ffcc00" onchange="updateLiveryFromUI()" class="w-8 h-8 rounded cursor-pointer bg-transparent border-0">
+                                    <span id="hex-helmet" class="text-[11px] font-mono-tech text-gray-300">#FFCC00</span>
+                                </div>
+                            </div>
+                            <div class="bg-[#121217] p-2.5 rounded-lg border border-[#2a2a35]">
+                                <label class="text-[11px] text-gray-400 block mb-1">Número Carro</label>
+                                <input type="number" id="livery-number" min="1" max="99" value="16" onchange="updateLiveryFromUI()" class="w-full bg-[#1e1e28] border border-[#333342] rounded px-2 py-1 text-sm font-f1 font-bold text-center text-white">
+                            </div>
+                        </div>
+
+                        <button onclick="resetTeamLivery()" class="mt-3 text-xs text-gray-400 hover:text-white underline">
+                            Restaurar pintura oficial da escuderia
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Engenharia e Acerto Mecânico (7 colunas) -->
+                <div class="lg:col-span-7 flex flex-col gap-4">
+                    <div class="f1-card p-5 space-y-5">
+                        <div class="border-b border-[#2a2a35] pb-3 flex items-center justify-between">
+                            <div>
+                                <h3 class="font-f1 text-lg font-bold">ACERTO MECÂNICO & ESTRATÉGIA DE LARGADA</h3>
+                                <p class="text-xs text-gray-400">Ajuste o comportamento aerodinâmico e a escolha de pneus antes da largada</p>
+                            </div>
+                            <i class="fa-solid fa-wrench text-gray-500 text-xl"></i>
+                        </div>
+
+                        <!-- 1. Balanço Aerodinâmico (Asas) -->
+                        <div class="bg-[#121217] p-4 rounded-xl border border-[#2a2a35]">
+                            <div class="flex justify-between items-center mb-2">
+                                <span class="font-f1 text-sm font-bold text-gray-200">CARGA AERODINÂMICA (ASAS DIANTEIRA / TRASEIRA)</span>
+                                <span id="aero-setup-label" class="font-mono-tech text-xs bg-[#e10600]/20 text-[#ff4d4d] px-2.5 py-0.5 rounded font-bold">EQUILIBRADO (50%)</span>
+                            </div>
+                            <input type="range" id="setup-aero" min="0" max="100" value="50" oninput="updateSetupPreview()">
+                            <div class="flex justify-between text-[11px] text-gray-400 mt-2">
+                                <span><i class="fa-solid fa-gauge-high text-amber-400"></i> Menos Asa (+Velocidade Final em Retas)</span>
+                                <span>Mais Asa (+Aderência e Curvas Rápidas) <i class="fa-solid fa-turn-up text-cyan-400"></i></span>
+                            </div>
+                        </div>
+
+                        <!-- 2. Composto de Pneu Inicial -->
+                        <div>
+                            <label class="font-f1 text-sm font-bold text-gray-200 block mb-2.5">COMPOSTO DE PNEU PARA A LARGADA</label>
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                <div onclick="selectStartTire('soft')" id="tire-card-soft" class="f1-card selected cursor-pointer p-3.5 border-2">
+                                    <div class="flex items-center justify-between mb-1">
+                                        <span class="font-f1 font-bold text-red-500">MACIO (SOFT)</span>
+                                        <span class="w-5 h-5 rounded-full border-4 border-red-600 inline-block"></span>
+                                    </div>
+                                    <p class="text-[11px] text-gray-400 mb-2">Aderência máxima e arrancada explosiva, porém alto desgaste térmico.</p>
+                                    <div class="text-[11px] font-mono-tech text-gray-300 flex justify-between">
+                                        <span>Grip: ★★★★★</span>
+                                        <span>Vida: ~6 Voltas</span>
+                                    </div>
+                                </div>
+
+                                <div onclick="selectStartTire('medium')" id="tire-card-medium" class="f1-card cursor-pointer p-3.5 border-2">
+                                    <div class="flex items-center justify-between mb-1">
+                                        <span class="font-f1 font-bold text-yellow-400">MÉDIO (MEDIUM)</span>
+                                        <span class="w-5 h-5 rounded-full border-4 border-yellow-400 inline-block"></span>
+                                    </div>
+                                    <p class="text-[11px] text-gray-400 mb-2">Equilíbrio ideal entre ritmo de corrida e durabilidade consistente.</p>
+                                    <div class="text-[11px] font-mono-tech text-gray-300 flex justify-between">
+                                        <span>Grip: ★★★★☆</span>
+                                        <span>Vida: ~10 Voltas</span>
+                                    </div>
+                                </div>
+
+                                <div onclick="selectStartTire('hard')" id="tire-card-hard" class="f1-card cursor-pointer p-3.5 border-2">
+                                    <div class="flex items-center justify-between mb-1">
+                                        <span class="font-f1 font-bold text-gray-200">DURO (HARD)</span>
+                                        <span class="w-5 h-5 rounded-full border-4 border-gray-200 inline-block"></span>
+                                    </div>
+                                    <p class="text-[11px] text-gray-400 mb-2">Alta resistência para stints longos sem precisar parar nos boxes cedo.</p>
+                                    <div class="text-[11px] font-mono-tech text-gray-300 flex justify-between">
+                                        <span>Grip: ★★★☆☆</span>
+                                        <span>Vida: ~16 Voltas</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 3. Modo de Mapeamento do Motor -->
+                        <div>
+                            <label class="font-f1 text-sm font-bold text-gray-200 block mb-2.5">MAPEAMENTO DA UNIDADE DE POTÊNCIA</label>
+                            <div class="grid grid-cols-3 gap-3">
+                                <button onclick="selectEngineMode('eco')" id="engine-btn-eco" class="p-3 rounded-xl bg-[#121217] border border-[#2a2a35] text-left hover:border-emerald-500 transition">
+                                    <div class="font-f1 text-xs font-bold text-emerald-400">MODO ECONOMIA</div>
+                                    <div class="text-[11px] text-gray-400 mt-0.5">Poupa pneus e recarrega ERS mais rápido.</div>
+                                </button>
+                                <button onclick="selectEngineMode('standard')" id="engine-btn-standard" class="p-3 rounded-xl bg-[#121217] border-2 border-[#e10600] text-left transition">
+                                    <div class="font-f1 text-xs font-bold text-white">MODO PADRÃO</div>
+                                    <div class="text-[11px] text-gray-400 mt-0.5">Entrega linear de potência e equilíbrio.</div>
+                                </button>
+                                <button onclick="selectEngineMode('attack')" id="engine-btn-attack" class="p-3 rounded-xl bg-[#121217] border border-[#2a2a35] text-left hover:border-amber-500 transition">
+                                    <div class="font-f1 text-xs font-bold text-amber-400">MODO ATAQUE</div>
+                                    <div class="text-[11px] text-gray-400 mt-0.5">+Velocidade máxima, maior desgaste de pneus.</div>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ABA 3: CALENDÁRIO DE GPS (CIRCUITOS) -->
+            <section id="tab-calendar" class="grid grid-cols-1 lg:grid-cols-12 gap-6 hidden">
+                <!-- Lista de Circuitos (7 colunas) -->
+                <div class="lg:col-span-7 flex flex-col gap-3">
+                    <div class="flex items-center justify-between">
+                        <h2 class="font-f1 text-lg font-bold text-gray-200 flex items-center gap-2">
+                            <span class="w-1.5 h-5 bg-[#e10600] inline-block"></span> SELECIONE O GRANDE PRÊMIO
+                        </h2>
+                        <span class="text-xs text-gray-400">23 Etapas Oficiais do Campeonato</span>
+                    </div>
+                    <div id="tracks-grid" class="grid grid-cols-1 gap-3 max-h-[540px] overflow-y-auto pr-1">
+                        <!-- Preenchido via JS -->
+                    </div>
+                </div>
+
+                <!-- Detalhes do Circuito, Clima e Dificuldade (5 colunas) -->
+                <div class="lg:col-span-5 flex flex-col gap-4">
+                    <div class="f1-card p-5 flex flex-col gap-4">
+                        <div class="flex items-center justify-between border-b border-[#2a2a35] pb-3">
+                            <div>
+                                <span id="track-detail-country" class="text-xs text-[#e10600] font-bold uppercase tracking-wider">BRASIL // SÃO PAULO</span>
+                                <h3 id="track-detail-name" class="font-f1 text-2xl font-bold">Autódromo de Interlagos</h3>
+                            </div>
+                            <span id="track-detail-flag" class="text-3xl">🇧🇷</span>
+                        </div>
+
+                        <!-- Mapa Vetorial do Circuito Selecionado -->
+                        <div class="w-full h-48 bg-[#111116] rounded-xl border border-[#2a2a35] flex items-center justify-center relative p-2">
+                            <canvas id="track-preview-canvas" width="340" height="175"></canvas>
+                            <span class="absolute top-2 right-3 text-[10px] font-mono-tech text-gray-400">TRAÇADO OFICIAL FIA</span>
+                        </div>
+
+                        <p id="track-detail-desc" class="text-xs text-gray-300 leading-relaxed">
+                            Circuito clássico de alta velocidade com mudanças de elevação, o famoso "S do Senna" e uma longa subida até a linha de chegada onde o DRS é decisivo.
+                        </p>
+
+                        <!-- Configurações da Sessão (Voltas, Clima, Dificuldade IA) -->
+                        <div class="grid grid-cols-3 gap-2.5 pt-2 border-t border-[#2a2a35]">
+                            <div class="bg-[#121217] p-2.5 rounded-lg border border-[#2a2a35]">
+                                <label class="text-[11px] text-gray-400 block mb-1">Duração (Voltas)</label>
+                                <select id="race-laps-select" class="w-full bg-[#1d1d26] border border-[#333342] rounded px-2 py-1 text-xs font-mono-tech text-white outline-none">
+                                    <option value="3">3 Voltas (Sprint Rápida)</option>
+                                    <option value="5" selected>5 Voltas (GP Padrão)</option>
+                                    <option value="8">8 Voltas (Estratégia Pit)</option>
+                                    <option value="12">12 Voltas (Resistência)</option>
+                                </select>
+                            </div>
+
+                            <div class="bg-[#121217] p-2.5 rounded-lg border border-[#2a2a35]">
+                                <label class="text-[11px] text-gray-400 block mb-1">Condição Climática</label>
+                                <select id="race-weather-select" onchange="onWeatherChange()" class="w-full bg-[#1d1d26] border border-[#333342] rounded px-2 py-1 text-xs font-mono-tech text-white outline-none">
+                                    <option value="dry">☀️ Pista Seca</option>
+                                    <option value="rain">🌧️ Chuva Intensa</option>
+                                </select>
+                            </div>
+
+                            <div class="bg-[#121217] p-2.5 rounded-lg border border-[#2a2a35]">
+                                <label class="text-[11px] text-gray-400 block mb-1">Nível dos Rivais</label>
+                                <select id="race-ai-select" class="w-full bg-[#1d1d26] border border-[#333342] rounded px-2 py-1 text-xs font-mono-tech text-white outline-none">
+                                    <option value="0.88">Amador (80%)</option>
+                                    <option value="0.96" selected>Profissional (95%)</option>
+                                    <option value="1.03">Lenda F1 (105%)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div id="rain-tire-warning" class="hidden bg-cyan-950/60 border border-cyan-500/40 text-cyan-200 text-xs p-2.5 rounded-lg flex items-center gap-2">
+                            <i class="fa-solid fa-cloud-showers-heavy text-cyan-400"></i>
+                            <span>Chuva detectada! Seu carro largará automaticamente com pneus <strong>Intermediários (Verde)</strong> para máxima segurança.</span>
+                        </div>
+
+                        <button onclick="startRace()" class="f1-btn-primary w-full py-3.5 text-base flex items-center justify-center gap-2 mt-1">
+                            <i class="fa-solid fa-flag-checkered"></i> IR PARA O GRID DE LARGADA
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ABA 4: CARREIRA, SALA DE TROFÉUS & DESEMPENHO -->
+            <section id="tab-career" class="hidden flex flex-col gap-6">
+                <!-- Cards de Estatísticas Gerais do Piloto -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-3">
+                    <div class="f1-card p-4 border-t-2 border-amber-400">
+                        <div class="text-[11px] font-f1 text-gray-400 flex items-center justify-between">
+                            <span>VITÓRIAS (1º)</span>
+                            <i class="fa-solid fa-trophy text-amber-400"></i>
+                        </div>
+                        <div id="career-wins" class="font-f1 font-bold text-2xl sm:text-3xl text-amber-400 mt-1">0</div>
+                    </div>
+                    <div class="f1-card p-4 border-t-2 border-cyan-400">
+                        <div class="text-[11px] font-f1 text-gray-400 flex items-center justify-between">
+                            <span>TOTAL DE PÓDIOS</span>
+                            <i class="fa-solid fa-medal text-cyan-400"></i>
+                        </div>
+                        <div id="career-podiums" class="font-f1 font-bold text-2xl sm:text-3xl text-white mt-1">0</div>
+                    </div>
+                    <div class="f1-card p-4 border-t-2 border-[#e10600]">
+                        <div class="text-[11px] font-f1 text-gray-400 flex items-center justify-between">
+                            <span>PONTOS TOTAIS</span>
+                            <i class="fa-solid fa-star text-[#e10600]"></i>
+                        </div>
+                        <div id="career-points" class="font-f1 font-bold text-2xl sm:text-3xl text-white mt-1">0</div>
+                    </div>
+                    <div class="f1-card p-4 border-t-2 border-emerald-400">
+                        <div class="text-[11px] font-f1 text-gray-400 flex items-center justify-between">
+                            <span>CORRIDAS DISPUTADAS</span>
+                            <i class="fa-solid fa-flag-checkered text-emerald-400"></i>
+                        </div>
+                        <div id="career-races" class="font-f1 font-bold text-2xl sm:text-3xl text-white mt-1">0</div>
+                    </div>
+                    <div class="f1-card p-4 border-t-2 border-purple-400">
+                        <div class="text-[11px] font-f1 text-gray-400 flex items-center justify-between">
+                            <span>VOLTAS RÁPIDAS</span>
+                            <i class="fa-solid fa-stopwatch text-purple-400"></i>
+                        </div>
+                        <div id="career-fastest-laps" class="font-f1 font-bold text-2xl sm:text-3xl text-purple-400 mt-1">0</div>
+                    </div>
+                    <div class="f1-card p-4 border-t-2 border-gray-400">
+                        <div class="text-[11px] font-f1 text-gray-400 flex items-center justify-between">
+                            <span>POSIÇÃO MÉDIA</span>
+                            <i class="fa-solid fa-chart-line text-gray-300"></i>
+                        </div>
+                        <div id="career-avg-pos" class="font-f1 font-bold text-2xl sm:text-3xl text-white mt-1">--</div>
+                    </div>
+                </div>
+
+                <!-- Galeria de Troféus e Histórico Detalhado -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    <!-- Sala de Troféus (5 colunas) -->
+                    <div class="lg:col-span-5 f1-card p-5 flex flex-col gap-4">
+                        <div class="flex items-center justify-between border-b border-[#2a2a35] pb-3">
+                            <div>
+                                <span class="text-xs text-amber-400 font-bold uppercase tracking-wider">GALERIA OFICIAL</span>
+                                <h3 class="font-f1 text-xl font-bold">SALA DE TROFÉUS & PÓDIOS</h3>
+                            </div>
+                            <i class="fa-solid fa-award text-amber-400 text-2xl"></i>
+                        </div>
+
+                        <!-- Contagem por degrau do pódio -->
+                        <div class="grid grid-cols-3 gap-2.5 text-center">
+                            <div class="bg-[#121217] border border-amber-500/40 rounded-xl p-3">
+                                <div class="text-2xl mb-1">🥇</div>
+                                <div class="font-f1 text-xs text-amber-400 font-bold">1º LUGAR</div>
+                                <div id="trophy-count-1" class="font-mono-tech font-bold text-xl mt-0.5">0</div>
+                            </div>
+                            <div class="bg-[#121217] border border-gray-400/40 rounded-xl p-3">
+                                <div class="text-2xl mb-1">🥈</div>
+                                <div class="font-f1 text-xs text-gray-300 font-bold">2º LUGAR</div>
+                                <div id="trophy-count-2" class="font-mono-tech font-bold text-xl mt-0.5">0</div>
+                            </div>
+                            <div class="bg-[#121217] border border-amber-700/40 rounded-xl p-3">
+                                <div class="text-2xl mb-1">🥉</div>
+                                <div class="font-f1 text-xs text-amber-600 font-bold">3º LUGAR</div>
+                                <div id="trophy-count-3" class="font-mono-tech font-bold text-xl mt-0.5">0</div>
+                            </div>
+                        </div>
+
+                        <!-- Lista Visual dos Troféus Conquistados -->
+                        <div id="trophy-shelf-list" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 max-h-[300px] overflow-y-auto pr-1">
+                            <!-- Preenchido via JS -->
+                        </div>
+                    </div>
+
+                    <!-- Histórico de Grandes Prêmios Disputados (7 colunas) -->
+                    <div class="lg:col-span-7 f1-card p-5 flex flex-col gap-3">
+                        <div class="flex items-center justify-between border-b border-[#2a2a35] pb-3">
+                            <div>
+                                <span class="text-xs text-[#e10600] font-bold uppercase tracking-wider">TELEMETRIA DE CARREIRA</span>
+                                <h3 class="font-f1 text-xl font-bold">HISTÓRICO DE CORRIDAS & DESEMPENHO</h3>
+                            </div>
+                            <button onclick="resetCareerStats()" class="text-xs text-gray-400 hover:text-red-400 underline">
+                                Zerar Dados
+                            </button>
+                        </div>
+
+                        <div class="overflow-x-auto max-h-[380px] overflow-y-auto">
+                            <table class="w-full text-left text-xs">
+                                <thead class="bg-[#14141b] text-gray-400 font-f1 text-[11px] sticky top-0">
+                                    <tr>
+                                        <th class="py-2.5 px-3">GRANDE PRÊMIO</th>
+                                        <th class="py-2.5 px-3">EQUIPE / PILOTO</th>
+                                        <th class="py-2.5 px-3">POS</th>
+                                        <th class="py-2.5 px-3">MELHOR VOLTA</th>
+                                        <th class="py-2.5 px-3 text-right">PTS</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="career-history-body" class="divide-y divide-[#252530] font-mono-tech">
+                                    <!-- Preenchido via JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- =====================================================================
+         TELA 2: SIMULAÇÃO DE CORRIDA AO VIVO (CANVAS + HUD DE TELEMETRIA F1)
+         ===================================================================== -->
+    <div id="race-screen" class="hidden fixed inset-0 bg-[#0d0d11] z-30 flex flex-col overflow-hidden">
+        
+        <!-- Canvas Principal da Pista (Ocupa 100% do fundo) -->
+        <div class="relative flex-1 w-full h-full">
+            <canvas id="race-canvas"></canvas>
+
+            <!-- LUZES DE LARGADA F1 (5 Luzes Vermelhas) -->
+            <div id="start-lights-overlay" class="hidden absolute top-16 left-1/2 -translate-x-1/2 bg-[#14141a]/95 border-2 border-[#333342] px-6 py-4 rounded-2xl shadow-2xl flex flex-col items-center gap-2 z-40">
+                <div class="flex gap-3 sm:gap-4">
+                    <div id="light-1" class="w-7 h-7 sm:w-9 sm:h-9 rounded-full bg-[#2a1515] border-2 border-black shadow-inner transition-colors duration-100"></div>
+                    <div id="light-2" class="w-7 h-7 sm:w-9 sm:h-9 rounded-full bg-[#2a1515] border-2 border-black shadow-inner transition-colors duration-100"></div>
+                    <div id="light-3" class="w-7 h-7 sm:w-9 sm:h-9 rounded-full bg-[#2a1515] border-2 border-black shadow-inner transition-colors duration-100"></div>
+                    <div id="light-4" class="w-7 h-7 sm:w-9 sm:h-9 rounded-full bg-[#2a1515] border-2 border-black shadow-inner transition-colors duration-100"></div>
+                    <div id="light-5" class="w-7 h-7 sm:w-9 sm:h-9 rounded-full bg-[#2a1515] border-2 border-black shadow-inner transition-colors duration-100"></div>
+                </div>
+                <span id="start-lights-text" class="font-f1 text-xs tracking-widest text-gray-300">PREPARE-SE PARA A LARGADA</span>
+                <div class="text-[11px] font-mono-tech text-gray-300 bg-[#1e1e28] border border-[#323242] px-3 py-1 rounded-lg text-center">
+                    <strong class="text-white">[W / ↑]</strong> Acelerar &nbsp;•&nbsp; <strong class="text-white">[A/D ou ←/→]</strong> Virar &nbsp;•&nbsp; <strong class="text-cyan-400">[Espaço]</strong> ERS &nbsp;•&nbsp; <strong class="text-emerald-400">[E]</strong> DRS
+                </div>
+            </div>
+
+            <!-- TOPO: BANDEIRA, VOLTAS E RÁDIO DA EQUIPE -->
+            <div class="absolute top-3 left-3 right-3 flex flex-wrap items-start justify-between gap-2 pointer-events-none">
+                
+                <!-- Bloco de Posição e Voltas -->
+                <div class="flex items-center gap-2 bg-[#121218]/90 backdrop-blur-md border border-[#2e2e3a] px-3.5 py-2 rounded-xl shadow-lg">
+                    <div class="bg-[#e10600] px-2 py-0.5 rounded font-f1 font-bold italic text-sm">F1</div>
+                    <div class="border-r border-[#2e2e3a] pr-3">
+                        <div class="text-[10px] text-gray-400 font-f1">VOLTA</div>
+                        <div class="font-mono-tech font-bold text-base sm:text-lg leading-none">
+                            <span id="hud-lap">1</span><span class="text-gray-500 text-xs">/<span id="hud-total-laps">5</span></span>
+                        </div>
+                    </div>
+                    <div class="border-r border-[#2e2e3a] pr-3">
+                        <div class="text-[10px] text-gray-400 font-f1">POSIÇÃO</div>
+                        <div class="font-f1 font-bold text-base sm:text-lg leading-none text-white">
+                            <span id="hud-pos">P1</span><span class="text-gray-500 text-xs">/12</span>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="text-[10px] text-gray-400 font-f1">MELHOR VOLTA</div>
+                        <div id="hud-best-lap" class="font-mono-tech text-xs sm:text-sm text-purple-400 font-bold">--:--.---</div>
+                    </div>
+                </div>
+
+                <!-- Rádio da Equipe (Team Radio) -->
+                <div id="team-radio-box" class="bg-[#121218]/95 backdrop-blur-md border-l-4 border-[#00d2be] border-y border-r border-[#2e2e3a] px-4 py-2 rounded-r-xl shadow-lg max-w-sm transition-all duration-300">
+                    <div class="flex items-center justify-between gap-4 mb-0.5">
+                        <span class="font-f1 text-[11px] font-bold text-[#00d2be] tracking-wider flex items-center gap-1.5">
+                            <i class="fa-solid fa-headset"></i> RÁDIO DA EQUIPE
+                        </span>
+                        <div class="flex items-end gap-0.5 h-3">
+                            <div class="eq-bar"></div>
+                            <div class="eq-bar"></div>
+                            <div class="eq-bar"></div>
+                            <div class="eq-bar"></div>
+                        </div>
+                    </div>
+                    <p id="team-radio-msg" class="text-xs text-gray-200 font-medium leading-snug">
+                        "Temperatura dos freios ideal. Foco na primeira curva!"
+                    </p>
+                </div>
+
+                <!-- Botões de Ação Rápida (Pausar / Voltar ao Paddock) -->
+                <div class="flex items-center gap-2 pointer-events-auto">
+                    <button onclick="togglePauseRace()" id="btn-pause-race" class="bg-[#181820]/90 hover:bg-[#252530] border border-[#333342] text-white px-3 py-2 rounded-xl text-xs font-f1 flex items-center gap-1.5 shadow">
+                        <i class="fa-solid fa-pause"></i> PAUSAR
+                    </button>
+                    <button onclick="abortToPaddock()" class="bg-[#181820]/90 hover:bg-red-950 border border-[#333342] text-gray-300 hover:text-white px-3 py-2 rounded-xl text-xs font-f1 flex items-center gap-1.5 shadow">
+                        <i class="fa-solid fa-right-from-bracket"></i> PADDOCK
+                    </button>
+                </div>
+            </div>
+
+            <!-- ESQUERDA: TORRE DE CLASSIFICAÇÃO AO VIVO (F1 TIMING TOWER) -->
+            <div class="hidden sm:flex flex-col absolute left-3 top-20 w-52 bg-[#111116]/88 backdrop-blur-md border border-[#2a2a35] rounded-xl overflow-hidden shadow-xl pointer-events-none">
+                <div class="bg-[#1c1c24] px-3 py-1.5 flex justify-between items-center border-b border-[#2a2a35]">
+                    <span class="font-f1 text-[11px] font-bold text-gray-300">CLASSIFICAÇÃO</span>
+                    <span id="hud-weather-badge" class="text-[10px] font-mono-tech text-amber-400">☀️ SECO</span>
+                </div>
+                <div id="timing-tower-list" class="divide-y divide-[#22222b] text-xs font-mono-tech">
+                    <!-- Atualizado em tempo real via JS -->
+                </div>
+            </div>
+
+            <!-- DIREITA: MINIMAPA DO CIRCUITO + STATUS DE PIT STOP -->
+            <div class="hidden md:flex flex-col items-end gap-2 absolute right-3 top-20 pointer-events-none">
+                <div class="bg-[#111116]/88 backdrop-blur-md border border-[#2a2a35] p-2 rounded-xl shadow-xl">
+                    <div class="text-[10px] font-f1 text-gray-400 text-center mb-1">RADAR GPS</div>
+                    <canvas id="minimap-canvas" width="150" height="120"></canvas>
+                </div>
+
+                <!-- Indicador de Chamada de Box -->
+                <div id="pit-call-banner" class="hidden bg-amber-500 text-black font-f1 font-bold text-xs px-3 py-2 rounded-xl shadow-lg animate-bounce">
+                    <i class="fa-solid fa-triangle-exclamation mr-1"></i> BOX CONFIRMADO NESTA VOLTA
+                </div>
+            </div>
+
+            <!-- PAINEL INTERATIVO DE PIT STOP (Aparece quando o carro entra nos boxes) -->
+            <div id="pit-stop-modal" class="hidden absolute inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-40 p-4">
+                <div class="f1-card max-w-md w-full p-5 border-2 border-[#e10600]">
+                    <div class="flex items-center justify-between border-b border-[#2a2a35] pb-3 mb-3">
+                        <div class="flex items-center gap-2">
+                            <span class="bg-[#e10600] text-white font-f1 font-bold px-2 py-0.5 rounded text-xs">PIT LANE</span>
+                            <h3 class="font-f1 text-lg font-bold">SERVIÇO DE BOXES</h3>
+                        </div>
+                        <span id="pit-timer-text" class="font-mono-tech text-sm text-[#00d2be] font-bold">0.0s</span>
+                    </div>
+
+                    <p class="text-xs text-gray-300 mb-3">Selecione o composto de pneus para o próximo stint:</p>
+
+                    <div class="grid grid-cols-2 gap-2.5 mb-4">
+                        <button onclick="executePitStop('soft')" class="p-3 rounded-xl bg-[#181822] hover:bg-[#232330] border border-red-500/50 flex items-center justify-between transition">
+                            <div class="text-left">
+                                <div class="font-f1 font-bold text-xs text-red-500">MACIO (SOFT)</div>
+                                <div class="text-[10px] text-gray-400">Máxima velocidade</div>
+                            </div>
+                            <span class="w-4 h-4 rounded-full border-4 border-red-600"></span>
+                        </button>
+                        <button onclick="executePitStop('medium')" class="p-3 rounded-xl bg-[#181822] hover:bg-[#232330] border border-yellow-400/50 flex items-center justify-between transition">
+                            <div class="text-left">
+                                <div class="font-f1 font-bold text-xs text-yellow-400">MÉDIO (MEDIUM)</div>
+                                <div class="text-[10px] text-gray-400">Ritmo equilibrado</div>
+                            </div>
+                            <span class="w-4 h-4 rounded-full border-4 border-yellow-400"></span>
+                        </button>
+                        <button onclick="executePitStop('hard')" class="p-3 rounded-xl bg-[#181822] hover:bg-[#232330] border border-gray-300/50 flex items-center justify-between transition">
+                            <div class="text-left">
+                                <div class="font-f1 font-bold text-xs text-gray-200">DURO (HARD)</div>
+                                <div class="text-[10px] text-gray-400">Longa duração</div>
+                            </div>
+                            <span class="w-4 h-4 rounded-full border-4 border-gray-200"></span>
+                        </button>
+                        <button onclick="executePitStop('inter')" class="p-3 rounded-xl bg-[#181822] hover:bg-[#232330] border border-emerald-400/50 flex items-center justify-between transition">
+                            <div class="text-left">
+                                <div class="font-f1 font-bold text-xs text-emerald-400">INTER (CHUVA)</div>
+                                <div class="text-[10px] text-gray-400">Pista molhada</div>
+                            </div>
+                            <span class="w-4 h-4 rounded-full border-4 border-emerald-400"></span>
+                        </button>
+                    </div>
+
+                    <!-- Barra de Progresso dos Mecânicos -->
+                    <div id="pit-progress-wrapper" class="hidden space-y-1.5">
+                        <div class="flex justify-between text-xs font-f1">
+                            <span class="text-amber-400">MECÂNICOS TROCANDO PNEUS E REPARANDO ASA...</span>
+                            <span id="pit-progress-pct" class="font-mono-tech">0%</span>
+                        </div>
+                        <div class="w-full bg-[#252530] h-3 rounded-full overflow-hidden">
+                            <div id="pit-progress-bar" class="bg-[#00d2be] h-full transition-all duration-75" style="width: 0%"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- BASE: VOLANTE / HUD DE TELEMETRIA DO PILOTO -->
+            <div class="absolute bottom-3 left-3 right-3 flex flex-col md:flex-row items-center justify-between gap-3 pointer-events-none">
+                
+                <!-- Controles Touch Esquerda (Mobile/Tablet) -->
+                <div class="flex md:hidden items-center gap-3 pointer-events-auto order-2">
+                    <button id="touch-left" class="w-14 h-14 rounded-2xl bg-[#181820]/90 border border-[#3a3a4a] active:bg-[#e10600] text-white text-xl flex items-center justify-center shadow-lg">
+                        <i class="fa-solid fa-chevron-left"></i>
+                    </button>
+                    <button id="touch-right" class="w-14 h-14 rounded-2xl bg-[#181820]/90 border border-[#3a3a4a] active:bg-[#e10600] text-white text-xl flex items-center justify-center shadow-lg">
+                        <i class="fa-solid fa-chevron-right"></i>
+                    </button>
+                </div>
+
+                <!-- Display Central estilo Volante F1 -->
+                <div class="mx-auto bg-[#121218]/92 backdrop-blur-md border border-[#2f2f3d] px-4 sm:px-6 py-2.5 rounded-2xl shadow-2xl flex flex-wrap items-center justify-center gap-4 sm:gap-6 pointer-events-auto order-1 md:order-2">
+                    
+                    <!-- Desgaste e Composto de Pneu -->
+                    <div class="flex items-center gap-2.5">
+                        <div id="hud-tire-ring" class="w-9 h-9 rounded-full border-4 border-red-600 flex items-center justify-center font-f1 font-bold text-xs">
+                            S
+                        </div>
+                        <div>
+                            <div class="text-[10px] text-gray-400 font-f1">VIDA PNEU</div>
+                            <div id="hud-tire-wear" class="font-mono-tech font-bold text-sm text-emerald-400">100%</div>
+                        </div>
+                    </div>
+
+                    <!-- Velocímetro e Marcha -->
+                    <div class="flex items-center gap-3 border-x border-[#2a2a35] px-4">
+                        <div class="text-right">
+                            <div id="hud-speed" class="font-mono-tech font-bold text-2xl sm:text-3xl leading-none text-white">0</div>
+                            <div class="text-[10px] text-gray-400 font-f1">KM/H</div>
+                        </div>
+                        <div class="w-10 h-10 rounded-lg bg-[#e10600] flex flex-col items-center justify-center shadow">
+                            <span class="text-[8px] font-f1 leading-none text-white/80">MAR</span>
+                            <span id="hud-gear" class="font-f1 font-bold text-xl leading-none">N</span>
+                        </div>
+                    </div>
+
+                    <!-- Barra de Bateria ERS & Botão DRS -->
+                    <div class="flex items-center gap-3">
+                        <div class="w-24 sm:w-28">
+                            <div class="flex justify-between text-[10px] font-f1 mb-1">
+                                <span class="text-cyan-400">ERS BATERIA</span>
+                                <span id="hud-ers-pct" class="font-mono-tech">100%</span>
+                            </div>
+                            <div class="w-full bg-[#252530] h-2.5 rounded-full overflow-hidden">
+                                <div id="hud-ers-bar" class="bg-gradient-to-r from-cyan-500 to-emerald-400 h-full transition-all duration-100" style="width: 100%"></div>
+                            </div>
+                        </div>
+
+                        <!-- Indicador / Botão DRS -->
+                        <button onclick="activateDRS()" id="hud-drs-badge" class="px-2.5 py-1.5 rounded-lg border border-gray-600 bg-[#1c1c24] text-gray-500 font-f1 font-bold text-xs transition">
+                            DRS
+                        </button>
+
+                        <!-- Botão Chamar Pit Stop -->
+                        <button onclick="requestPitStop()" id="hud-pit-btn" class="px-2.5 py-1.5 rounded-lg border border-amber-500/50 bg-amber-500/10 hover:bg-amber-500/30 text-amber-400 font-f1 font-bold text-xs transition" title="Atalho: Tecla P">
+                            BOX [P]
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Controles Touch Direita (Mobile/Tablet) -->
+                <div class="flex md:hidden items-center gap-2 pointer-events-auto order-3">
+                    <button id="touch-ers" class="px-3 h-14 rounded-2xl bg-cyan-950/90 border border-cyan-500 text-cyan-300 font-f1 font-bold text-xs shadow-lg">
+                        ERS
+                    </button>
+                    <button id="touch-brake" class="w-14 h-14 rounded-2xl bg-[#181820]/90 border border-red-500/60 active:bg-red-600 text-white font-f1 font-bold text-xs shadow-lg">
+                        FREIO
+                    </button>
+                    <button id="touch-gas" class="w-16 h-14 rounded-2xl bg-emerald-900/90 border border-emerald-400 active:bg-emerald-500 text-white font-f1 font-bold text-xs shadow-lg">
+                        ACEL
+                    </button>
+                </div>
+            </div>
+
+            <!-- Dica Discreta de Teclado no Canto Inferior Esquerdo (Desktop) -->
+            <div class="hidden lg:block absolute bottom-3 left-3 bg-[#111116]/90 border border-[#2a2a35] px-3 py-2 rounded-xl text-[11px] text-gray-300 font-mono-tech pointer-events-none leading-relaxed shadow-lg">
+                <div><strong class="text-white">[W / ↑]</strong> Acelerar &nbsp;|&nbsp; <strong class="text-white">[S / ↓]</strong> Frear</div>
+                <div><strong class="text-white">[A/D ou ←/→]</strong> Virar &nbsp;|&nbsp; <strong class="text-cyan-400">[Espaço]</strong> ERS</div>
+                <div><strong class="text-emerald-400">[E]</strong> DRS &nbsp;|&nbsp; <strong class="text-amber-400">[P]</strong> Entrar nos Boxes</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         TELA 3: CERIMÔNIA DE PÓDIO & RESULTADOS OFICIAIS FIA
+         ===================================================================== -->
+    <div id="podium-screen" class="hidden fixed inset-0 bg-[#0c0c10]/95 backdrop-blur-md z-50 overflow-y-auto p-4 sm:p-8">
+        <div class="max-w-4xl mx-auto flex flex-col gap-6">
+            
+            <div class="text-center">
+                <span class="bg-[#e10600] text-white font-f1 font-bold text-xs px-3 py-1 rounded-full tracking-widest">BANDEIRA QUADRICULADA</span>
+                <h2 id="podium-gp-title" class="font-f1 text-3xl sm:text-4xl font-bold mt-2">RESULTADO OFICIAL — GP DO BRASIL</h2>
+                <p id="podium-subtitle" class="text-sm text-gray-400 mt-1">Classificação Final & Telemetria Pós-Corrida</p>
+            </div>
+
+            <!-- Pódio Top 3 Visual -->
+            <div class="grid grid-cols-3 items-end gap-3 sm:gap-6 pt-4 px-2">
+                <!-- 2º Lugar -->
+                <div class="f1-card p-4 text-center border-t-4 border-gray-300 flex flex-col items-center relative overflow-hidden">
+                    <span class="text-2xl mb-1">🥈</span>
+                    <div class="font-f1 text-xs text-gray-400">2º LUGAR</div>
+                    <canvas id="podium-car-2" width="110" height="55" class="my-1"></canvas>
+                    <div id="podium-2-name" class="font-f1 font-bold text-base sm:text-lg mt-0.5 truncate w-full">---</div>
+                    <div id="podium-2-team" class="text-xs text-gray-400 truncate w-full">---</div>
+                    <div class="w-full h-16 bg-gradient-to-t from-gray-700/40 to-gray-500/20 rounded-t-lg mt-3 flex items-center justify-center font-f1 font-bold text-2xl text-gray-300">2</div>
+                </div>
+
+                <!-- 1º Lugar (Campeão) -->
+                <div class="f1-card p-5 text-center border-t-4 border-amber-400 shadow-[0_0_30px_rgba(251,191,36,0.25)] flex flex-col items-center relative overflow-hidden">
+                    <span class="text-3xl mb-1">🏆</span>
+                    <div class="font-f1 text-xs text-amber-400 font-bold">VENCEDOR DO GP</div>
+                    <canvas id="podium-car-1" width="120" height="60" class="my-1"></canvas>
+                    <div id="podium-1-name" class="font-f1 font-bold text-lg sm:text-xl mt-0.5 text-white truncate w-full">---</div>
+                    <div id="podium-1-team" class="text-xs text-gray-300 truncate w-full">---</div>
+                    <div class="w-full h-24 bg-gradient-to-t from-amber-600/40 to-amber-400/20 rounded-t-lg mt-3 flex items-center justify-center font-f1 font-bold text-3xl text-amber-400">1</div>
+                </div>
+
+                <!-- 3º Lugar -->
+                <div class="f1-card p-4 text-center border-t-4 border-amber-700 flex flex-col items-center relative overflow-hidden">
+                    <span class="text-2xl mb-1">🥉</span>
+                    <div class="font-f1 text-xs text-gray-400">3º LUGAR</div>
+                    <canvas id="podium-car-3" width="110" height="55" class="my-1"></canvas>
+                    <div id="podium-3-name" class="font-f1 font-bold text-base sm:text-lg mt-0.5 truncate w-full">---</div>
+                    <div id="podium-3-team" class="text-xs text-gray-400 truncate w-full">---</div>
+                    <div class="w-full h-12 bg-gradient-to-t from-amber-900/40 to-amber-700/20 rounded-t-lg mt-3 flex items-center justify-center font-f1 font-bold text-2xl text-amber-600">3</div>
+                </div>
+            </div>
+
+            <!-- Resumo do Desempenho do Jogador -->
+            <div id="podium-player-banner" class="bg-[#181822] border border-[#e10600]/50 rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm">
+                <div class="flex items-center gap-3">
+                    <span id="podium-player-pos-badge" class="bg-[#e10600] text-white font-f1 font-bold text-lg px-3 py-1 rounded-lg">P1</span>
+                    <div>
+                        <div class="font-f1 font-bold text-white" id="podium-player-headline">EXCELENTE CORRIDA!</div>
+                        <div class="text-xs text-gray-400" id="podium-player-sub">Você completou todas as voltas do Grande Prêmio.</div>
+                    </div>
+                </div>
+                <div class="font-mono-tech text-right">
+                    <div class="text-[11px] text-gray-400">PONTOS CONQUISTADOS</div>
+                    <div class="font-bold text-amber-400 text-base" id="podium-player-pts">+25 PTS</div>
+                </div>
+            </div>
+
+            <!-- Tabela Completa de Classificação -->
+            <div class="f1-card overflow-hidden">
+                <div class="bg-[#1e1e28] px-4 py-2.5 border-b border-[#2a2a35] flex justify-between items-center">
+                    <span class="font-f1 text-xs font-bold text-gray-300">CLASSIFICAÇÃO GERAL DO GRID</span>
+                    <span id="podium-fastest-lap" class="text-xs font-mono-tech text-purple-400">Volta Mais Rápida: --:--.---</span>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-xs sm:text-sm">
+                        <thead class="bg-[#14141b] text-gray-400 font-f1 text-[11px]">
+                            <tr>
+                                <th class="py-2.5 px-4">POS</th>
+                                <th class="py-2.5 px-4">PILOTO</th>
+                                <th class="py-2.5 px-4">ESCUDERIA</th>
+                                <th class="py-2.5 px-4">TEMPO / GAP</th>
+                                <th class="py-2.5 px-4">PNEU FINAL</th>
+                                <th class="py-2.5 px-4 text-right">PONTOS</th>
+                            </tr>
+                        </thead>
+                        <tbody id="podium-table-body" class="divide-y divide-[#252530] font-mono-tech">
+                            <!-- Preenchido via JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Botões Pós-Corrida -->
+            <div class="flex flex-col sm:flex-row items-center justify-center gap-4 pb-6">
+                <button onclick="startRace()" class="f1-btn-primary px-8 py-3.5 text-sm sm:text-base w-full sm:w-auto flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-rotate-right"></i> CORRER NOVAMENTE
+                </button>
+                <button onclick="openCareerFromPodium()" class="bg-amber-500 hover:bg-amber-400 text-black font-f1 font-bold px-8 py-3.5 rounded-tr-xl rounded-bl-lg text-sm sm:text-base w-full sm:w-auto flex items-center justify-center gap-2 transition shadow-lg">
+                    <i class="fa-solid fa-trophy"></i> VER MEUS PÓDIOS E DESEMPENHO
+                </button>
+                <button onclick="returnToPaddock()" class="bg-[#22222d] hover:bg-[#2e2e3d] border border-[#3c3c4e] text-white font-f1 font-bold px-8 py-3.5 rounded-tr-xl rounded-bl-lg text-sm sm:text-base w-full sm:w-auto flex items-center justify-center gap-2 transition">
+                    <i class="fa-solid fa-warehouse"></i> VOLTAR AO PADDOCK
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         JAVASCRIPT: MOTOR DE FÍSICA F1, IA, TELEMETRIA E RENDERIZAÇÃO CANVAS
+         ===================================================================== -->
+    <script>
+        /**
+         * DADOS OFICIAIS DAS 10 ESCUDERIAS E PILOTOS
+         */
+        const TEAMS_DATA = [
+            {
+                id: 'rossa',
+                name: 'Scuderia Rossa',
+                short: 'FER',
+                primary: '#e10600',
+                secondary: '#ffffff',
+                engine: 95,
+                aero: 92,
+                reliability: 89,
+                drivers: [
+                    { name: 'C. Leclerc', code: 'LEC', number: 16, pace: 96, overtaking: 93, tireMgmt: 90, helmet: '#e10600' },
+                    { name: 'L. Hamilton', code: 'HAM', number: 44, pace: 95, overtaking: 96, tireMgmt: 95, helmet: '#ffcc00' }
+                ]
+            },
+            {
+                id: 'bull',
+                name: 'Bull Racing',
+                short: 'RBR',
+                primary: '#1e3264',
+                secondary: '#fcd700',
+                engine: 94,
+                aero: 96,
+                reliability: 92,
+                drivers: [
+                    { name: 'M. Verstappen', code: 'VER', number: 1, pace: 98, overtaking: 97, tireMgmt: 94, helmet: '#1e3264' },
+                    { name: 'L. Lawson', code: 'LAW', number: 30, pace: 87, overtaking: 88, tireMgmt: 85, helmet: '#ff3b30' }
+                ]
+            },
+            {
+                id: 'papaya',
+                name: 'Papaya McLaren',
+                short: 'MCL',
+                primary: '#ff8000',
+                secondary: '#111111',
+                engine: 94,
+                aero: 95,
+                reliability: 94,
+                drivers: [
+                    { name: 'L. Norris', code: 'NOR', number: 4, pace: 95, overtaking: 92, tireMgmt: 93, helmet: '#ccff00' },
+                    { name: 'O. Piastri', code: 'PIA', number: 81, pace: 93, overtaking: 94, tireMgmt: 91, helmet: '#ff8000' }
+                ]
+            },
+            {
+                id: 'silver',
+                name: 'Silver Arrows',
+                short: 'MER',
+                primary: '#00d2be',
+                secondary: '#1c1c22',
+                engine: 95,
+                aero: 90,
+                reliability: 95,
+                drivers: [
+                    { name: 'G. Russell', code: 'RUS', number: 63, pace: 93, overtaking: 91, tireMgmt: 90, helmet: '#00d2be' },
+                    { name: 'K. Antonelli', code: 'ANT', number: 12, pace: 89, overtaking: 90, tireMgmt: 86, helmet: '#3b82f6' }
+                ]
+            },
+            {
+                id: 'aston',
+                name: 'Aston Green',
+                short: 'AST',
+                primary: '#006f62',
+                secondary: '#cedc00',
+                engine: 90,
+                aero: 89,
+                reliability: 90,
+                drivers: [
+                    { name: 'F. Alonso', code: 'ALO', number: 14, pace: 92, overtaking: 96, tireMgmt: 96, helmet: '#00a8e8' },
+                    { name: 'L. Stroll', code: 'STR', number: 18, pace: 84, overtaking: 85, tireMgmt: 84, helmet: '#006f62' }
+                ]
+            },
+            {
+                id: 'alpine',
+                name: 'Alpine Blue',
+                short: 'ALP',
+                primary: '#0090ff',
+                secondary: '#ff69b4',
+                engine: 86,
+                aero: 87,
+                reliability: 85,
+                drivers: [
+                    { name: 'P. Gasly', code: 'GAS', number: 10, pace: 88, overtaking: 89, tireMgmt: 88, helmet: '#0090ff' },
+                    { name: 'J. Doohan', code: 'DOO', number: 7, pace: 83, overtaking: 84, tireMgmt: 83, helmet: '#ffffff' }
+                ]
+            },
+            {
+                id: 'williams',
+                name: 'Williams Heritage',
+                short: 'WIL',
+                primary: '#005aff',
+                secondary: '#00a3e0',
+                engine: 91,
+                aero: 85,
+                reliability: 88,
+                drivers: [
+                    { name: 'C. Sainz', code: 'SAI', number: 55, pace: 92, overtaking: 91, tireMgmt: 93, helmet: '#e10600' },
+                    { name: 'A. Albon', code: 'ALB', number: 23, pace: 89, overtaking: 90, tireMgmt: 89, helmet: '#005aff' }
+                ]
+            },
+            {
+                id: 'rb',
+                name: 'RB Racing Bulls',
+                short: 'RBS',
+                primary: '#2b4562',
+                secondary: '#ffffff',
+                engine: 89,
+                aero: 87,
+                reliability: 88,
+                drivers: [
+                    { name: 'Y. Tsunoda', code: 'TSU', number: 22, pace: 88, overtaking: 90, tireMgmt: 85, helmet: '#ff4500' },
+                    { name: 'I. Hadjar', code: 'HAD', number: 6, pace: 84, overtaking: 85, tireMgmt: 84, helmet: '#ffffff' }
+                ]
+            },
+            {
+                id: 'haas',
+                name: 'Haas F1 Team',
+                short: 'HAA',
+                primary: '#b6babd',
+                secondary: '#e10600',
+                engine: 89,
+                aero: 84,
+                reliability: 86,
+                drivers: [
+                    { name: 'E. Ocon', code: 'OCO', number: 31, pace: 87, overtaking: 88, tireMgmt: 88, helmet: '#e10600' },
+                    { name: 'O. Bearman', code: 'BEA', number: 87, pace: 86, overtaking: 87, tireMgmt: 85, helmet: '#1e3264' }
+                ]
+            },
+            {
+                id: 'audi',
+                name: 'Audi Sauber F1',
+                short: 'AUD',
+                primary: '#00e701',
+                secondary: '#141414',
+                engine: 87,
+                aero: 85,
+                reliability: 87,
+                drivers: [
+                    { name: 'N. Hülkenberg', code: 'HUL', number: 27, pace: 88, overtaking: 87, tireMgmt: 87, helmet: '#00e701' },
+                    { name: 'G. Bortoleto', code: 'BOR', number: 5, pace: 87, overtaking: 88, tireMgmt: 88, helmet: '#ffdf00' }
+                ]
+            }
+        ];
+
+        const TIRE_SPECS = {
+            soft:   { label: 'S', name: 'Macio',   color: '#ef4444', grip: 1.07, wearRate: 0.0145 },
+            medium: { label: 'M', name: 'Médio',   color: '#facc15', grip: 1.00, wearRate: 0.0085 },
+            hard:   { label: 'H', name: 'Duro',    color: '#e5e7eb', grip: 0.94, wearRate: 0.0050 },
+            inter:  { label: 'I', name: 'Inter',   color: '#10b981', grip: 0.96, wearRate: 0.0070 }
+        };
+
+        /**
+         * CALENDÁRIO COMPLETO DE 23 GRANDES PRÊMIOS DA FÓRMULA 1
+         */
+        const TRACKS_DATA = [
+            {
+                id: 'bahrain', round: 1, name: 'Circuito Internacional do Bahrein', shortName: 'Bahrein', country: 'BAHREIN // SAKHIR', flag: '🇧🇭',
+                length: '5.412 km', corners: 15, roadWidth: 235,
+                desc: 'Abertura sob os holofotes do deserto com fortes zonas de frenagem nas curvas 1, 4 e 11 e alta abrasividade para os pneus.',
+                drsZones: [[0.86, 0.08], [0.14, 0.30]],
+                points: [[0.18,0.82],[0.80,0.82],[0.86,0.74],[0.68,0.62],[0.82,0.48],[0.62,0.34],[0.52,0.52],[0.36,0.48],[0.42,0.24],[0.20,0.20],[0.14,0.38],[0.26,0.58],[0.14,0.72]]
+            },
+            {
+                id: 'jeddah', round: 2, name: 'Circuito Corniche de Jedá', shortName: 'Arábia Saudita', country: 'ARÁBIA SAUDITA // JEDÁ', flag: '🇸🇦',
+                length: '6.174 km', corners: 27, roadWidth: 225,
+                desc: 'O circuito de rua mais rápido da F1, com 27 curvas fluidas em alta velocidade às margens do Mar Vermelho.',
+                drsZones: [[0.84, 0.08], [0.58, 0.78]],
+                points: [[0.15,0.86],[0.78,0.86],[0.88,0.76],[0.76,0.64],[0.86,0.52],[0.72,0.40],[0.82,0.26],[0.64,0.16],[0.46,0.26],[0.32,0.18],[0.18,0.30],[0.28,0.46],[0.16,0.62],[0.24,0.76]]
+            },
+            {
+                id: 'melbourne', round: 3, name: 'Circuito de Albert Park', shortName: 'Austrália', country: 'AUSTRÁLIA // MELBOURNE', flag: '🇦🇺',
+                length: '5.278 km', corners: 14, roadWidth: 230,
+                desc: 'Traçado sempermanente veloz ao redor do lago de Albert Park com chicanes de alta velocidade e quatro zonas de DRS.',
+                drsZones: [[0.85, 0.10], [0.16, 0.36], [0.54, 0.74]],
+                points: [[0.20,0.84],[0.78,0.84],[0.86,0.70],[0.72,0.58],[0.82,0.40],[0.66,0.20],[0.44,0.24],[0.34,0.16],[0.18,0.26],[0.24,0.48],[0.14,0.66]]
+            },
+            {
+                id: 'suzuka', round: 4, name: 'Circuito Internacional de Suzuka', shortName: 'Suzuka', country: 'JAPÃO // MIE', flag: '🇯🇵',
+                length: '5.807 km', corners: 18, roadWidth: 225,
+                desc: 'O lendário traçado japonês com os "Esses" do primeiro setor, a curva Degner, o Hairpin e a veloz 130R.',
+                drsZones: [[0.84, 0.10], [0.46, 0.66]],
+                points: [[0.14,0.80],[0.72,0.80],[0.86,0.68],[0.78,0.54],[0.66,0.58],[0.60,0.44],[0.70,0.32],[0.56,0.18],[0.40,0.28],[0.46,0.46],[0.28,0.54],[0.16,0.38],[0.12,0.62]]
+            },
+            {
+                id: 'shanghai', round: 5, name: 'Circuito Internacional de Xangai', shortName: 'China', country: 'CHINA // XANGAI', flag: '🇨🇳',
+                length: '5.451 km', corners: 16, roadWidth: 240,
+                desc: 'Famoso pela curva caracol infinita na largada e pela gigantesca reta oposta de 1,2 km antes do grampo da curva 14.',
+                drsZones: [[0.86, 0.08], [0.42, 0.68]],
+                points: [[0.18,0.84],[0.78,0.84],[0.88,0.72],[0.76,0.62],[0.66,0.70],[0.72,0.50],[0.84,0.34],[0.62,0.18],[0.36,0.22],[0.44,0.44],[0.22,0.48],[0.14,0.68]]
+            },
+            {
+                id: 'miami', round: 6, name: 'Autódromo Internacional de Miami', shortName: 'Miami', country: 'EUA // MIAMI GARDENS', flag: '🇺🇸',
+                length: '5.412 km', corners: 19, roadWidth: 230,
+                desc: 'Circuito moderno ao redor do Hard Rock Stadium com longas retas, setor travado sob o viaduto e forte calor na Flórida.',
+                drsZones: [[0.84, 0.10], [0.36, 0.58], [0.62, 0.80]],
+                points: [[0.16,0.84],[0.82,0.84],[0.88,0.66],[0.68,0.58],[0.78,0.42],[0.56,0.24],[0.38,0.34],[0.26,0.20],[0.14,0.36],[0.24,0.56],[0.14,0.70]]
+            },
+            {
+                id: 'imola', round: 7, name: 'Autódromo Enzo e Dino Ferrari', shortName: 'Ímola', country: 'ITÁLIA // EMÍLIA-ROMANHA', flag: '🇮🇹',
+                length: '4.909 km', corners: 19, roadWidth: 220,
+                desc: 'Pista histórica técnica e rápida com Tamburello, Villeneuve, Tosa, Piratella, Acque Minerali e a Variante Alta.',
+                drsZones: [[0.82, 0.14]],
+                points: [[0.16,0.82],[0.82,0.82],[0.88,0.64],[0.72,0.48],[0.78,0.28],[0.58,0.18],[0.42,0.32],[0.28,0.22],[0.14,0.38],[0.24,0.58],[0.14,0.70]]
+            },
+            {
+                id: 'monaco', round: 8, name: 'Circuito de Mônaco', shortName: 'Mônaco', country: 'MÔNACO // MONTE CARLO', flag: '🇲🇨',
+                length: '3.337 km', corners: 19, roadWidth: 215,
+                desc: 'A joia da coroa da F1. Ruas estreitas entre guard-rails em Sainte-Dévote, Cassino, Mirabeau, Loews, Túnel e Piscina.',
+                drsZones: [[0.85, 0.12]],
+                points: [[0.20,0.84],[0.76,0.84],[0.86,0.70],[0.74,0.56],[0.84,0.40],[0.68,0.20],[0.48,0.22],[0.36,0.38],[0.22,0.26],[0.14,0.46],[0.24,0.64],[0.14,0.74]]
+            },
+            {
+                id: 'montreal', round: 9, name: 'Circuito Gilles Villeneuve', shortName: 'Canadá', country: 'CANADÁ // MONTREAL', flag: '🇨🇦',
+                length: '4.361 km', corners: 14, roadWidth: 225,
+                desc: 'Traçado de aceleração e freada brusca na Ilha de Notre-Dame, culminando na famosa chicane do Muro dos Campeões.',
+                drsZones: [[0.84, 0.10], [0.54, 0.78]],
+                points: [[0.16,0.82],[0.84,0.82],[0.88,0.66],[0.68,0.62],[0.76,0.42],[0.58,0.22],[0.36,0.26],[0.24,0.18],[0.14,0.38],[0.22,0.60]]
+            },
+            {
+                id: 'barcelona', round: 10, name: 'Circuito de Barcelona-Catalunha', shortName: 'Espanha', country: 'ESPANHA // BARCELONA', flag: '🇪🇸',
+                length: '4.657 km', corners: 14, roadWidth: 235,
+                desc: 'Referência aerodinâmica completa com curvões de alta carga lateral, longa reta principal e curvas finais fluidas.',
+                drsZones: [[0.84, 0.12], [0.38, 0.56]],
+                points: [[0.16,0.84],[0.84,0.84],[0.88,0.64],[0.66,0.56],[0.76,0.34],[0.54,0.18],[0.34,0.28],[0.22,0.20],[0.14,0.44],[0.24,0.64]]
+            },
+            {
+                id: 'austria', round: 11, name: 'Red Bull Ring', shortName: 'Áustria', country: 'ÁUSTRIA // SPIELBERG', flag: '🇦🇹',
+                length: '4.318 km', corners: 10, roadWidth: 235,
+                desc: 'Volta curta e veloz nas montanhas da Estíria com três longas retas em aclive/declive e zonas intensas de DRS.',
+                drsZones: [[0.84, 0.12], [0.16, 0.34], [0.38, 0.58]],
+                points: [[0.18,0.84],[0.84,0.84],[0.86,0.60],[0.54,0.52],[0.76,0.26],[0.46,0.18],[0.24,0.34],[0.14,0.58]]
+            },
+            {
+                id: 'silverstone', round: 12, name: 'Circuito de Silverstone', shortName: 'Grã-Bretanha', country: 'REINO UNIDO // NORTHAMPTONSHIRE', flag: '🇬🇧',
+                length: '5.891 km', corners: 18, roadWidth: 240,
+                desc: 'O berço da F1. Sequência lendária de Maggotts, Becketts e Chapel feita quase de pé embaixo, além de Copse e Stowe.',
+                drsZones: [[0.24, 0.44], [0.58, 0.78]],
+                points: [[0.22,0.84],[0.74,0.84],[0.86,0.68],[0.74,0.52],[0.84,0.34],[0.66,0.18],[0.48,0.26],[0.36,0.18],[0.18,0.28],[0.26,0.48],[0.14,0.66]]
+            },
+            {
+                id: 'hungary', round: 13, name: 'Hungaroring', shortName: 'Hungria', country: 'HUNGRIA // BUDAPESTE', flag: '🇭🇺',
+                length: '4.381 km', corners: 14, roadWidth: 225,
+                desc: 'Conhecido como "Mônaco sem muros", exige máxima carga aerodinâmica nas sequências sinuosas do miolo.',
+                drsZones: [[0.84, 0.12], [0.16, 0.32]],
+                points: [[0.18,0.84],[0.82,0.84],[0.86,0.64],[0.64,0.58],[0.76,0.38],[0.56,0.20],[0.38,0.34],[0.24,0.22],[0.14,0.44],[0.24,0.66]]
+            },
+            {
+                id: 'spa', round: 14, name: 'Circuito de Spa-Francorchamps', shortName: 'Spa', country: 'BÉLGICA // STAVELOT', flag: '🇧🇪',
+                length: '7.004 km', corners: 19, roadWidth: 235,
+                desc: 'O templo da velocidade nas Ardenas: La Source, Eau Rouge, Raidillon, reta Kemmel, Pouhon e a veloz Blanchimont.',
+                drsZones: [[0.20, 0.42], [0.85, 0.08]],
+                points: [[0.14,0.82],[0.42,0.82],[0.50,0.68],[0.86,0.22],[0.72,0.12],[0.52,0.24],[0.60,0.44],[0.38,0.52],[0.26,0.36],[0.14,0.48],[0.12,0.72]]
+            },
+            {
+                id: 'zandvoort', round: 15, name: 'Circuito de Zandvoort', shortName: 'Holanda', country: 'PAÍSES BAIXOS // ZANDVOORT', flag: '🇳🇱',
+                length: '4.259 km', corners: 14, roadWidth: 220,
+                desc: 'Traçado clássico nas dunas do Mar do Norte com curvas inclinadas estilo oval (Hugenholtz e Arie Luyendyk).',
+                drsZones: [[0.84, 0.12], [0.54, 0.72]],
+                points: [[0.18,0.84],[0.82,0.84],[0.88,0.62],[0.68,0.52],[0.78,0.30],[0.54,0.18],[0.34,0.32],[0.22,0.22],[0.14,0.48],[0.24,0.68]]
+            },
+            {
+                id: 'monza', round: 16, name: 'Autódromo Nacional de Monza', shortName: 'Monza', country: 'ITÁLIA // LOMBARDIA', flag: '🇮🇹',
+                length: '5.793 km', corners: 11, roadWidth: 245,
+                desc: 'O Templo da Velocidade! Retas intermináveis acima de 345 km/h conectadas pela Variante del Rettifilo, Lesmo, Ascari e Parabolica.',
+                drsZones: [[0.85, 0.14], [0.46, 0.70]],
+                points: [[0.14,0.84],[0.86,0.84],[0.90,0.68],[0.72,0.52],[0.80,0.24],[0.58,0.16],[0.36,0.22],[0.24,0.44],[0.14,0.66]]
+            },
+            {
+                id: 'baku', round: 17, name: 'Circuito Urbano de Baku', shortName: 'Azerbaijão', country: 'AZERBAIJÃO // BAKU', flag: '🇦🇿',
+                length: '6.003 km', corners: 20, roadWidth: 225,
+                desc: 'Combinação extrema entre a seção estreita do castelo medieval e uma reta principal de 2,2 km à beira do Mar Cáspio.',
+                drsZones: [[0.82, 0.14], [0.20, 0.38]],
+                points: [[0.14,0.86],[0.86,0.86],[0.86,0.64],[0.64,0.64],[0.64,0.44],[0.80,0.28],[0.56,0.16],[0.34,0.22],[0.22,0.42],[0.14,0.64]]
+            },
+            {
+                id: 'singapore', round: 18, name: 'Circuito Urbano de Marina Bay', shortName: 'Singapura', country: 'SINGAPURA // MARINA BAY', flag: '🇸🇬',
+                length: '4.940 km', corners: 19, roadWidth: 225,
+                desc: 'Corrida noturna exigente sob umidade tropical com 19 curvas técnicas iluminadas por milhares de refletores.',
+                drsZones: [[0.84, 0.12], [0.36, 0.56], [0.60, 0.78]],
+                points: [[0.16,0.84],[0.82,0.84],[0.88,0.66],[0.72,0.56],[0.82,0.36],[0.60,0.18],[0.40,0.28],[0.26,0.18],[0.14,0.38],[0.24,0.58],[0.14,0.72]]
+            },
+            {
+                id: 'austin', round: 19, name: 'Circuito das Américas (COTA)', shortName: 'EUA (Austin)', country: 'EUA // TEXAS', flag: '🇺🇸',
+                length: '5.513 km', corners: 20, roadWidth: 235,
+                desc: 'Subida íngreme para a curva 1, esses inspirados em Silverstone/Suzuka e uma reta oposta de 1 km propícia para mergulhos na freada.',
+                drsZones: [[0.84, 0.10], [0.46, 0.68]],
+                points: [[0.16,0.84],[0.82,0.84],[0.88,0.68],[0.66,0.58],[0.78,0.36],[0.58,0.18],[0.42,0.30],[0.30,0.18],[0.16,0.32],[0.24,0.54],[0.14,0.70]]
+            },
+            {
+                id: 'mexico', round: 20, name: 'Autódromo Hermanos Rodríguez', shortName: 'México', country: 'MÉXICO // CIDADE DO MÉXICO', flag: '🇲🇽',
+                length: '4.304 km', corners: 17, roadWidth: 230,
+                desc: 'A 2.200m de altitude, o ar rarefeito reduz o arrasto aerodinâmico e leva os carros a velocidades altíssimas antes do estádio Foro Sol.',
+                drsZones: [[0.84, 0.12], [0.18, 0.36]],
+                points: [[0.16,0.84],[0.84,0.84],[0.88,0.66],[0.68,0.58],[0.76,0.36],[0.54,0.20],[0.36,0.28],[0.24,0.18],[0.14,0.44],[0.22,0.66]]
+            },
+            {
+                id: 'interlagos', round: 21, name: 'Autódromo de Interlagos', shortName: 'Interlagos', country: 'BRASIL // SÃO PAULO', flag: '🇧🇷',
+                length: '4.309 km', corners: 15, roadWidth: 235,
+                desc: 'Circuito clássico anti-horário com o icônico "S do Senna", Curva do Sol, Descida do Lago e a longa subida de pé embaixo até a linha de chegada.',
+                drsZones: [[0.84, 0.14], [0.22, 0.42]],
+                points: [[0.18,0.82],[0.78,0.82],[0.88,0.70],[0.84,0.45],[0.65,0.22],[0.45,0.20],[0.38,0.38],[0.55,0.48],[0.52,0.62],[0.28,0.56],[0.16,0.68]]
+            },
+            {
+                id: 'lasvegas', round: 22, name: 'Circuito da Strip de Las Vegas', shortName: 'Las Vegas', country: 'EUA // NEVADA', flag: '🇺🇸',
+                length: '6.201 km', corners: 17, roadWidth: 240,
+                desc: 'Corrida noturna ultrarrápida passando pelos cassinos da Las Vegas Strip com vácuo intenso e freadas fortes no frio do deserto.',
+                drsZones: [[0.84, 0.12], [0.44, 0.72]],
+                points: [[0.14,0.84],[0.86,0.84],[0.88,0.62],[0.68,0.54],[0.82,0.28],[0.54,0.18],[0.30,0.22],[0.18,0.46],[0.14,0.68]]
+            },
+            {
+                id: 'abudhabi', round: 23, name: 'Circuito de Yas Marina', shortName: 'Abu Dhabi', country: 'EMIRADOS ÁRABES // YAS ISLAND', flag: '🇦🇪',
+                length: '5.281 km', corners: 16, roadWidth: 235,
+                desc: 'A grande final da temporada ao entardecer na Ilha Yas, passando sob o hotel iluminado com duas zonas seguidas de DRS.',
+                drsZones: [[0.36, 0.56], [0.60, 0.78]],
+                points: [[0.16,0.84],[0.82,0.84],[0.88,0.64],[0.70,0.56],[0.80,0.32],[0.56,0.18],[0.36,0.26],[0.22,0.18],[0.14,0.42],[0.24,0.64]]
+            }
+        ];
+
+        const RADIO_MESSAGES = {
+            start: [
+                "Luzes apagadas! Mantenha a linha interna na primeira curva.",
+                "Boa largada! Traga temperatura para os pneus nas primeiras curvas.",
+                "Ritmo forte, estamos na janela ideal de estratégia."
+            ],
+            overtake: [
+                "Excelente ultrapassagem! Pista livre à frente, force o ritmo.",
+                "Manobra limpa! Estamos ganhando décimos importantes neste setor.",
+                "Ótimo uso do ERS na saída de curva, continue pressionando!"
+            ],
+            drs: [
+                "DRS habilitado nesta reta. Você está a menos de 1 segundo do carro à frente!",
+                "Asa traseira aberta! Aproveite o vácuo para mergulhar na freada."
+            ],
+            tireWear: [
+                "Atenção: desgaste dos pneus acima de 65%. Considere chamar o Box [Tecla P].",
+                "Os pneus traseiros estão perdendo aderência nas saídas de curva.",
+                "Box está pronto quando você quiser trocar de composto."
+            ],
+            rain: [
+                "Pista escorregadia! Cuidado com aquaplanagem nas zebras.",
+                "Pneus intermediários trabalhando na janela certa de temperatura."
+            ],
+            pitOut: [
+                "Pit stop limpo! Pneus novos instalados, cuidado na saída dos boxes.",
+                "Excelente trabalho dos mecânicos! Agora temos borracha nova para atacar."
+            ],
+            finalLap: [
+                "Última volta! Dê tudo o que tem, use toda a bateria ERS restante!",
+                "Volta final! Mantenha o carro na pista até a bandeira quadriculada."
+            ]
+        };
+
+        /**
+         * ESTADO GLOBAL DA APLICAÇÃO
+         */
+        const gameState = {
+            selectedTeamId: 'rossa',
+            selectedDriverIdx: 0,
+            customDriver: null, // { name, code, number }
+            livery: {
+                primary: '#e10600',
+                secondary: '#ffffff',
+                helmet: '#ffcc00',
+                number: 16
+            },
+            setup: {
+                aero: 50,         // 0 (menos asa / +top speed) a 100 (mais asa / +curva)
+                startTire: 'soft',
+                engineMode: 'standard'
+            },
+            raceConfig: {
+                trackId: 'interlagos',
+                laps: 5,
+                weather: 'dry',
+                aiDifficulty: 0.96
+            },
+            // Estado dinâmico da corrida
+            race: {
+                active: false,
+                paused: false,
+                countdown: true,
+                finished: false,
+                startTime: 0,
+                elapsedTime: 0,
+                cars: [],
+                waypoints: [],
+                totalLength: 0,
+                pitRequested: false,
+                inPitLane: false,
+                pitProgress: 0,
+                particles: [],
+                rainDrops: [],
+                bestLapOverall: Infinity,
+                camera: { x: 0, y: 0, zoom: 0.95 }
+            }
+        };
+
+        // Controles de Teclado e Touch
+        const inputState = {
+            up: false,
+            down: false,
+            left: false,
+            right: false,
+            ers: false
+        };
+
+        let animationFrameId = null;
+        let lastFrameTime = 0;
+
+        /**
+         * SISTEMA DE CARREIRA & PÓDIOS (PERSISTÊNCIA LOCAL)
+         */
+        const CAREER_STORAGE_KEY = 'f1_paddock_pro_career_v1';
+        let careerStats = {
+            races: 0,
+            wins: 0,
+            podiums: 0,
+            podium1: 0,
+            podium2: 0,
+            podium3: 0,
+            points: 0,
+            fastestLaps: 0,
+            positionSum: 0,
+            trophies: [], // { gpName, flag, position, teamName, driverName, date }
+            history: []   // { gpName, flag, teamName, driverName, position, bestLap, points, date }
+        };
+
+        function loadCareerStats() {
+            try {
+                const saved = localStorage.getItem(CAREER_STORAGE_KEY);
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    careerStats = { ...careerStats, ...parsed };
+                }
+            } catch (e) {
+                console.warn('Não foi possível carregar dados de carreira:', e);
+            }
+        }
+
+        function saveCareerStats() {
+            try {
+                localStorage.setItem(CAREER_STORAGE_KEY, JSON.stringify(careerStats));
+            } catch (e) {
+                console.warn('Não foi possível salvar dados de carreira:', e);
+            }
+        }
+
+        function recordRaceResultInCareer(playerCar, track, totalDrivers) {
+            const pos = playerCar.rank;
+            const pointsTable = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1];
+            let earnedPts = pointsTable[pos - 1] || 0;
+            const gotFastestLap = (
+                playerCar.bestLap !== Infinity &&
+                Math.abs(playerCar.bestLap - gameState.race.bestLapOverall) < 0.002 &&
+                pos <= 10
+            );
+            if (gotFastestLap) {
+                earnedPts += 1;
+                careerStats.fastestLaps += 1;
+            }
+
+            careerStats.races += 1;
+            careerStats.points += earnedPts;
+            careerStats.positionSum += pos;
+
+            const todayStr = new Date().toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+
+            if (pos <= 3) {
+                careerStats.podiums += 1;
+                if (pos === 1) {
+                    careerStats.wins += 1;
+                    careerStats.podium1 += 1;
+                } else if (pos === 2) {
+                    careerStats.podium2 += 1;
+                } else if (pos === 3) {
+                    careerStats.podium3 += 1;
+                }
+
+                careerStats.trophies.unshift({
+                    gpName: track.shortName,
+                    flag: track.flag,
+                    position: pos,
+                    teamName: playerCar.teamName,
+                    driverName: playerCar.name,
+                    date: todayStr
+                });
+            }
+
+            careerStats.history.unshift({
+                gpName: track.shortName,
+                flag: track.flag,
+                teamName: playerCar.teamName,
+                driverName: playerCar.name,
+                position: pos,
+                totalDrivers: totalDrivers,
+                bestLap: playerCar.bestLap !== Infinity ? formatLapTime(playerCar.bestLap) : '--:--.---',
+                points: earnedPts,
+                gotFastestLap,
+                date: todayStr
+            });
+
+            saveCareerStats();
+            renderCareerTab();
+            return { earnedPts, gotFastestLap };
+        }
+
+        function renderCareerTab() {
+            const setTxt = (id, val) => {
+                const el = document.getElementById(id);
+                if (el) el.textContent = val;
+            };
+
+            setTxt('career-wins', careerStats.wins);
+            setTxt('career-podiums', careerStats.podiums);
+            setTxt('career-points', careerStats.points);
+            setTxt('career-races', careerStats.races);
+            setTxt('career-fastest-laps', careerStats.fastestLaps);
+
+            const avgPos = careerStats.races > 0
+                ? 'P' + (careerStats.positionSum / careerStats.races).toFixed(1)
+                : '--';
+            setTxt('career-avg-pos', avgPos);
+
+            setTxt('trophy-count-1', careerStats.podium1);
+            setTxt('trophy-count-2', careerStats.podium2);
+            setTxt('trophy-count-3', careerStats.podium3);
+
+            // Renderizar Prateleira de Troféus
+            const shelf = document.getElementById('trophy-shelf-list');
+            if (shelf) {
+                if (careerStats.trophies.length === 0) {
+                    shelf.innerHTML = `
+                        <div class="col-span-full bg-[#121217] border border-dashed border-[#2f2f3d] rounded-xl p-6 text-center text-xs text-gray-400">
+                            <div class="text-2xl mb-1.5 opacity-60">🏆</div>
+                            Nenhum troféu conquistado ainda.<br>Termine entre os <strong>3 primeiros</strong> em qualquer GP para subir ao pódio!
+                        </div>
+                    `;
+                } else {
+                    shelf.innerHTML = careerStats.trophies.map(t => {
+                        const medal = t.position === 1 ? '🏆' : (t.position === 2 ? '🥈' : '🥉');
+                        const borderClass = t.position === 1 ? 'border-amber-400/60 bg-amber-500/10' : (t.position === 2 ? 'border-gray-300/50 bg-gray-400/10' : 'border-amber-700/60 bg-amber-800/10');
+                        const posColor = t.position === 1 ? 'text-amber-400' : (t.position === 2 ? 'text-gray-200' : 'text-amber-500');
+                        return `
+                            <div class="border ${borderClass} rounded-xl p-2.5 text-center flex flex-col items-center justify-between">
+                                <div class="text-2xl">${medal}</div>
+                                <div class="font-f1 font-bold text-xs ${posColor} mt-1">P${t.position} — ${t.flag} ${t.gpName}</div>
+                                <div class="text-[10px] text-gray-400 truncate w-full mt-0.5">${t.teamName}</div>
+                                <div class="text-[9px] font-mono-tech text-gray-500 mt-0.5">${t.date}</div>
+                            </div>
+                        `;
+                    }).join('');
+                }
+            }
+
+            // Renderizar Histórico de Corridas
+            const tbody = document.getElementById('career-history-body');
+            if (tbody) {
+                if (careerStats.history.length === 0) {
+                    tbody.innerHTML = `
+                        <tr>
+                            <td colspan="5" class="py-8 text-center text-gray-500 font-sans text-xs">
+                                Nenhuma corrida concluída ainda. Selecione um GP e acelere até a bandeira quadriculada!
+                            </td>
+                        </tr>
+                    `;
+                } else {
+                    tbody.innerHTML = careerStats.history.map(h => {
+                        const isPodium = h.position <= 3;
+                        const posBadge = h.position === 1
+                            ? 'bg-amber-400 text-black font-bold'
+                            : (isPodium ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 font-bold' : 'bg-[#22222c] text-gray-200');
+                        return `
+                            <tr class="hover:bg-[#1a1a24] transition">
+                                <td class="py-2.5 px-3 font-sans font-semibold text-white">
+                                    ${h.flag} ${h.gpName} <span class="text-[10px] text-gray-500 font-mono-tech ml-1">${h.date}</span>
+                                </td>
+                                <td class="py-2.5 px-3 font-sans text-gray-300">
+                                    ${h.driverName} <span class="text-[10px] text-gray-500">(${h.teamName})</span>
+                                </td>
+                                <td class="py-2.5 px-3">
+                                    <span class="px-2 py-0.5 rounded text-xs ${posBadge}">P${h.position}</span>
+                                </td>
+                                <td class="py-2.5 px-3 ${h.gotFastestLap ? 'text-purple-400 font-bold' : 'text-gray-300'}">
+                                    ${h.bestLap} ${h.gotFastestLap ? '⚡' : ''}
+                                </td>
+                                <td class="py-2.5 px-3 text-right font-bold text-amber-400">+${h.points}</td>
+                            </tr>
+                        `;
+                    }).join('');
+                }
+            }
+        }
+
+        function resetCareerStats() {
+            careerStats = {
+                races: 0, wins: 0, podiums: 0, podium1: 0, podium2: 0, podium3: 0,
+                points: 0, fastestLaps: 0, positionSum: 0, trophies: [], history: []
+            };
+            saveCareerStats();
+            renderCareerTab();
+            showToast('Estatísticas de carreira zeradas com sucesso.', 'info');
+        }
+
+        function openCareerFromPodium() {
+            document.getElementById('podium-screen').classList.add('hidden');
+            document.getElementById('race-screen').classList.add('hidden');
+            document.getElementById('paddock-screen').classList.remove('hidden');
+            switchTab('career');
+        }
+
+        /**
+         * INICIALIZAÇÃO DO PADDOCK E INTERFACE
+         */
+        window.onload = function () {
+            loadCareerStats();
+            renderTeamsGrid();
+            selectTeam('rossa');
+            renderTracksGrid();
+            selectTrack('interlagos');
+            renderCareerTab();
+            setupInputListeners();
+            drawCarPreview();
+            drawTrackPreview();
+        };
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const borderColors = {
+                info: 'border-[#00d2be]',
+                warn: 'border-amber-400',
+                danger: 'border-[#e10600]'
+            };
+            toast.className = `bg-[#16161e]/95 border-l-4 ${borderColors[type] || borderColors.info} text-white px-4 py-3 rounded-r-xl shadow-2xl text-xs font-medium flex items-center gap-2.5 transform transition-all duration-300 translate-x-0`;
+            toast.innerHTML = `<i class="fa-solid fa-flag-checkered text-[#e10600]"></i><span>${message}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateX(20px)';
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+
+        /**
+         * NAVEGAÇÃO ENTRE ABAS DO PADDOCK
+         */
+        function switchTab(tabName) {
+            ['garage', 'setup', 'calendar', 'career'].forEach(t => {
+                const section = document.getElementById(`tab-${t}`);
+                const btn = document.getElementById(`tab-btn-${t}`);
+                if (!section || !btn) return;
+                if (t === tabName) {
+                    section.classList.remove('hidden');
+                    btn.classList.add('active');
+                } else {
+                    section.classList.add('hidden');
+                    btn.classList.remove('active');
+                }
+            });
+
+            if (tabName === 'setup') drawCarPreview();
+            if (tabName === 'calendar') drawTrackPreview();
+            if (tabName === 'career') renderCareerTab();
+        }
+
+        /**
+         * RENDERIZAÇÃO E SELEÇÃO DE ESCUDERIAS E PILOTOS
+         */
+        function renderTeamsGrid() {
+            const grid = document.getElementById('teams-grid');
+            grid.innerHTML = '';
+
+            TEAMS_DATA.forEach(team => {
+                const isSelected = team.id === gameState.selectedTeamId;
+                const card = document.createElement('div');
+                card.className = `f1-card p-3.5 cursor-pointer flex items-center justify-between ${isSelected ? 'selected' : ''}`;
+                card.onclick = () => selectTeam(team.id);
+
+                card.innerHTML = `
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-lg flex items-center justify-center font-f1 font-bold text-sm shadow border border-white/10"
+                             style="background: linear-gradient(135deg, ${team.primary} 65%, ${team.secondary} 65%); color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,0.8);">
+                            ${team.short}
+                        </div>
+                        <div>
+                            <div class="font-f1 font-bold text-sm text-white">${team.name}</div>
+                            <div class="text-[11px] text-gray-400">${team.drivers[0].code} & ${team.drivers[1].code}</div>
+                        </div>
+                    </div>
+                    <div class="text-right font-mono-tech text-[11px]">
+                        <div class="text-gray-400">OVR</div>
+                        <div class="font-bold text-white">${Math.round((team.engine + team.aero + team.reliability) / 3)}</div>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        function selectTeam(teamId) {
+            gameState.selectedTeamId = teamId;
+            const team = TEAMS_DATA.find(t => t.id === teamId);
+            if (!team) return;
+
+            // Atualiza cores padrão da pintura para a equipe escolhida
+            gameState.livery.primary = team.primary;
+            gameState.livery.secondary = team.secondary;
+            document.getElementById('livery-primary').value = team.primary;
+            document.getElementById('livery-secondary').value = team.secondary;
+            document.getElementById('hex-primary').textContent = team.primary.toUpperCase();
+            document.getElementById('hex-secondary').textContent = team.secondary.toUpperCase();
+
+            // Atualiza detalhes da equipe
+            document.getElementById('detail-team-name').textContent = team.name;
+            const badge = document.getElementById('detail-team-badge');
+            badge.textContent = team.short;
+            badge.style.background = `linear-gradient(135deg, ${team.primary} 65%, ${team.secondary} 65%)`;
+
+            document.getElementById('stat-engine-val').textContent = `${team.engine}/100`;
+            document.getElementById('stat-engine-bar').style.width = `${team.engine}%`;
+            document.getElementById('stat-aero-val').textContent = `${team.aero}/100`;
+            document.getElementById('stat-aero-bar').style.width = `${team.aero}%`;
+            document.getElementById('stat-rel-val').textContent = `${team.reliability}/100`;
+            document.getElementById('stat-rel-bar').style.width = `${team.reliability}%`;
+
+            renderTeamsGrid();
+            selectDriver(0);
+            updateHeaderSummary();
+            drawCarPreview();
+        }
+
+        function renderDriversList() {
+            const team = TEAMS_DATA.find(t => t.id === gameState.selectedTeamId);
+            const list = document.getElementById('drivers-list');
+            list.innerHTML = '';
+
+            team.drivers.forEach((drv, idx) => {
+                const isSelected = !gameState.customDriver && gameState.selectedDriverIdx === idx;
+                const item = document.createElement('div');
+                item.className = `p-3 rounded-xl border cursor-pointer flex items-center justify-between transition ${isSelected ? 'bg-[#20202b] border-[#e10600]' : 'bg-[#121217] border-[#2a2a35] hover:border-gray-500'}`;
+                item.onclick = () => selectDriver(idx);
+
+                item.innerHTML = `
+                    <div class="flex items-center gap-3">
+                        <span class="font-f1 font-bold text-lg w-8 text-center" style="color: ${team.primary}">#${drv.number}</span>
+                        <div>
+                            <div class="font-f1 font-bold text-sm text-white">${drv.name} <span class="text-xs text-gray-400 font-mono-tech">(${drv.code})</span></div>
+                            <div class="text-[11px] text-gray-400">Ritmo: ${drv.pace} • Ultrapassagem: ${drv.overtaking} • Pneus: ${drv.tireMgmt}</div>
+                        </div>
+                    </div>
+                    <div class="w-4 h-4 rounded-full border-2 flex items-center justify-center ${isSelected ? 'border-[#e10600]' : 'border-gray-600'}">
+                        ${isSelected ? '<div class="w-2 h-2 rounded-full bg-[#e10600]"></div>' : ''}
+                    </div>
+                `;
+                list.appendChild(item);
+            });
+
+            // Se houver piloto personalizado ativo, mostra ele também
+            if (gameState.customDriver) {
+                const cd = gameState.customDriver;
+                const item = document.createElement('div');
+                item.className = 'p-3 rounded-xl border-2 border-[#00d2be] bg-[#162224] flex items-center justify-between';
+                item.innerHTML = `
+                    <div class="flex items-center gap-3">
+                        <span class="font-f1 font-bold text-lg w-8 text-center text-[#00d2be]">#${cd.number}</span>
+                        <div>
+                            <div class="font-f1 font-bold text-sm text-white">${cd.name} <span class="text-xs text-[#00d2be] font-mono-tech">(${cd.code})</span></div>
+                            <div class="text-[11px] text-cyan-200">Piloto Personalizado • Ritmo: 95 • Pneus: 94</div>
+                        </div>
+                    </div>
+                    <span class="text-[10px] font-f1 bg-[#00d2be] text-black font-bold px-2 py-0.5 rounded">ATIVO</span>
+                `;
+                list.appendChild(item);
+            }
+        }
+
+        function selectDriver(idx) {
+            gameState.customDriver = null;
+            gameState.selectedDriverIdx = idx;
+            const team = TEAMS_DATA.find(t => t.id === gameState.selectedTeamId);
+            const drv = team.drivers[idx];
+
+            gameState.livery.number = drv.number;
+            gameState.livery.helmet = drv.helmet;
+            document.getElementById('livery-number').value = drv.number;
+            document.getElementById('livery-helmet').value = drv.helmet;
+            document.getElementById('hex-helmet').textContent = drv.helmet.toUpperCase();
+
+            renderDriversList();
+            updateHeaderSummary();
+            drawCarPreview();
+        }
+
+        function toggleCustomDriverForm() {
+            const box = document.getElementById('custom-driver-box');
+            box.classList.toggle('hidden');
+        }
+
+        function applyCustomDriver() {
+            const nameInput = document.getElementById('custom-driver-name').value.trim() || 'Piloto F1';
+            const codeInput = (document.getElementById('custom-driver-code').value.trim() || 'PIL').toUpperCase();
+            const num = parseInt(document.getElementById('livery-number').value) || 99;
+
+            gameState.customDriver = {
+                name: nameInput,
+                code: codeInput.slice(0, 3),
+                number: num,
+                pace: 95,
+                overtaking: 95,
+                tireMgmt: 94,
+                helmet: gameState.livery.helmet
+            };
+
+            document.getElementById('custom-driver-box').classList.add('hidden');
+            renderDriversList();
+            updateHeaderSummary();
+            showToast(`Piloto ${nameInput} (#${num}) confirmado no cockpit!`);
+        }
+
+        /**
+         * PINTURA DO CARRO (LIVERY) & SETUP TÉCNICO
+         */
+        function updateLiveryFromUI() {
+            gameState.livery.primary = document.getElementById('livery-primary').value;
+            gameState.livery.secondary = document.getElementById('livery-secondary').value;
+            gameState.livery.helmet = document.getElementById('livery-helmet').value;
+            gameState.livery.number = Math.max(1, Math.min(99, parseInt(document.getElementById('livery-number').value) || 1));
+
+            if (gameState.customDriver) {
+                gameState.customDriver.number = gameState.livery.number;
+            }
+
+            document.getElementById('hex-primary').textContent = gameState.livery.primary.toUpperCase();
+            document.getElementById('hex-secondary').textContent = gameState.livery.secondary.toUpperCase();
+            document.getElementById('hex-helmet').textContent = gameState.livery.helmet.toUpperCase();
+
+            updateHeaderSummary();
+            drawCarPreview();
+        }
+
+        function resetTeamLivery() {
+            const team = TEAMS_DATA.find(t => t.id === gameState.selectedTeamId);
+            gameState.livery.primary = team.primary;
+            gameState.livery.secondary = team.secondary;
+            document.getElementById('livery-primary').value = team.primary;
+            document.getElementById('livery-secondary').value = team.secondary;
+            updateLiveryFromUI();
+            showToast('Pintura oficial da equipe restaurada.');
+        }
+
+        function updateSetupPreview() {
+            const val = parseInt(document.getElementById('setup-aero').value);
+            gameState.setup.aero = val;
+            const label = document.getElementById('aero-setup-label');
+            if (val < 35) {
+                label.textContent = `BAIXO ARRASTO (${val}%) — MONZA SPEC`;
+            } else if (val > 65) {
+                label.textContent = `ALTO DOWNFORCE (${val}%) — MÔNACO SPEC`;
+            } else {
+                label.textContent = `EQUILIBRADO (${val}%)`;
+            }
+        }
+
+        function selectStartTire(tire) {
+            gameState.setup.startTire = tire;
+            ['soft', 'medium', 'hard'].forEach(t => {
+                const el = document.getElementById(`tire-card-${t}`);
+                if (t === tire) el.classList.add('selected');
+                else el.classList.remove('selected');
+            });
+        }
+
+        function selectEngineMode(mode) {
+            gameState.setup.engineMode = mode;
+            ['eco', 'standard', 'attack'].forEach(m => {
+                const btn = document.getElementById(`engine-btn-${m}`);
+                if (m === mode) {
+                    btn.classList.remove('border-[#2a2a35]', 'border');
+                    btn.classList.add('border-2', 'border-[#e10600]');
+                } else {
+                    btn.classList.remove('border-2', 'border-[#e10600]');
+                    btn.classList.add('border', 'border-[#2a2a35]');
+                }
+            });
+        }
+
+        /**
+         * DESENHO DETALHADO DE UM MONOPOSTO DE FÓRMULA 1 (CANVAS 2D)
+         */
+        function drawF1Car(ctx, x, y, angle, scale, colors, tireColor = '#ef4444', drsOpen = false, ersActive = false) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate(angle);
+            ctx.scale(scale, scale);
+
+            // Efeito visual de ERS (Aura elétrica azul/ciano na traseira)
+            if (ersActive) {
+                const grad = ctx.createRadialGradient(-26, 0, 2, -26, 0, 22);
+                grad.addColorStop(0, 'rgba(0, 210, 190, 0.95)');
+                grad.addColorStop(1, 'rgba(0, 210, 190, 0)');
+                ctx.fillStyle = grad;
+                ctx.beginPath();
+                ctx.arc(-26, 0, 22, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Sombra do carro no asfalto
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
+            ctx.beginPath();
+            ctx.roundRect(-24, -11, 50, 24, 6);
+            ctx.fill();
+
+            // Pneus (4 rodas largas estilo Pirelli F1)
+            const drawWheel = (wx, wy, w, h) => {
+                ctx.fillStyle = '#141418';
+                ctx.beginPath();
+                ctx.roundRect(wx - w / 2, wy - h / 2, w, h, 2.5);
+                ctx.fill();
+                // Faixa colorida do composto Pirelli
+                ctx.strokeStyle = tireColor;
+                ctx.lineWidth = 1.4;
+                ctx.strokeRect(wx - w / 2 + 1, wy - h / 2 + 1, w - 2, h - 2);
+            };
+            drawWheel(14, -11.5, 10, 5.5);  // Dianteiro esquerdo
+            drawWheel(14, 11.5, 10, 5.5);   // Dianteiro direito
+            drawWheel(-15, -12, 11, 6.5);   // Traseiro esquerdo
+            drawWheel(-15, 12, 11, 6.5);    // Traseiro direito
+
+            // Suspensão (Braços em fibra de carbono)
+            ctx.strokeStyle = '#25252e';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(14, -10); ctx.lineTo(14, 10);
+            ctx.moveTo(-15, -10); ctx.lineTo(-15, 10);
+            ctx.stroke();
+
+            // Asa Dianteira (Multi-elementos)
+            ctx.fillStyle = colors.secondary;
+            ctx.beginPath();
+            ctx.moveTo(23, -13);
+            ctx.lineTo(28, -11);
+            ctx.lineTo(28, 11);
+            ctx.lineTo(23, 13);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.fillStyle = colors.primary;
+            ctx.fillRect(24, -12, 2.5, 24);
+
+            // Bico e Monocoque Principal
+            ctx.fillStyle = colors.primary;
+            ctx.beginPath();
+            ctx.moveTo(27, -2.5);
+            ctx.lineTo(10, -5.5);
+            ctx.lineTo(-6, -8.5);
+            ctx.lineTo(-20, -4.5);
+            ctx.lineTo(-20, 4.5);
+            ctx.lineTo(-6, 8.5);
+            ctx.lineTo(10, 5.5);
+            ctx.lineTo(27, 2.5);
+            ctx.closePath();
+            ctx.fill();
+
+            // Sidepods (Entradas de ar laterais esculpidas com faixa secundária)
+            ctx.fillStyle = colors.secondary;
+            ctx.beginPath();
+            ctx.moveTo(4, -5.5);
+            ctx.lineTo(-4, -8);
+            ctx.lineTo(-15, -5.5);
+            ctx.lineTo(-13, -4);
+            ctx.lineTo(2, -4);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.beginPath();
+            ctx.moveTo(4, 5.5);
+            ctx.lineTo(-4, 8);
+            ctx.lineTo(-15, 5.5);
+            ctx.lineTo(-13, 4);
+            ctx.lineTo(2, 4);
+            ctx.closePath();
+            ctx.fill();
+
+            // Cockpit e Halo de Segurança
+            ctx.fillStyle = '#111115';
+            ctx.beginPath();
+            ctx.ellipse(1, 0, 6.5, 3.2, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Capacete do Piloto
+            ctx.fillStyle = colors.helmet || '#ffcc00';
+            ctx.beginPath();
+            ctx.arc(0, 0, 2.6, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Halo (Arco frontal)
+            ctx.strokeStyle = '#2d2d38';
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.moveTo(6.5, 0);
+            ctx.quadraticCurveTo(2, -3.5, -2.5, -2.5);
+            ctx.moveTo(6.5, 0);
+            ctx.quadraticCurveTo(2, 3.5, -2.5, 2.5);
+            ctx.stroke();
+
+            // Asa Traseira (Com abertura visual quando DRS está ativo)
+            ctx.fillStyle = colors.primary;
+            ctx.fillRect(-25, -10.5, 4.5, 21);
+            ctx.fillStyle = drsOpen ? '#00ff88' : colors.secondary;
+            ctx.fillRect(drsOpen ? -26.5 : -24, -10, 1.8, 20);
+
+            // Luz Traseira de Chuva/ERS piscando
+            ctx.fillStyle = '#ff1e00';
+            ctx.fillRect(-26, -1.2, 1.8, 2.4);
+
+            ctx.restore();
+        }
+
+        function drawCarPreview() {
+            const canvas = document.getElementById('car-preview-canvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Grade técnica de túnel de vento no fundo
+            ctx.strokeStyle = 'rgba(255,255,255,0.05)';
+            ctx.lineWidth = 1;
+            for (let gx = 0; gx < canvas.width; gx += 24) {
+                ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, canvas.height); ctx.stroke();
+            }
+            for (let gy = 0; gy < canvas.height; gy += 24) {
+                ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(canvas.width, gy); ctx.stroke();
+            }
+
+            // Linhas de fluxo aerodinâmico
+            ctx.strokeStyle = 'rgba(0, 210, 190, 0.18)';
+            ctx.lineWidth = 1.5;
+            [-55, -28, 0, 28, 55].forEach(offset => {
+                ctx.beginPath();
+                ctx.moveTo(20, canvas.height / 2 + offset);
+                ctx.bezierCurveTo(130, canvas.height / 2 + offset * 1.15, 230, canvas.height / 2 + offset * 0.85, 340, canvas.height / 2 + offset);
+                ctx.stroke();
+            });
+
+            const tireColor = TIRE_SPECS[gameState.setup.startTire]?.color || '#ef4444';
+            drawF1Car(ctx, canvas.width / 2, canvas.height / 2, 0, 4.3, gameState.livery, tireColor, false, false);
+
+            // Número do carro no canto
+            ctx.fillStyle = 'rgba(255,255,255,0.08)';
+            ctx.font = 'bold italic 68px "Chakra Petch", sans-serif';
+            ctx.fillText(`#${gameState.livery.number}`, 18, 65);
+        }
+
+        /**
+         * RENDERIZAÇÃO E SELEÇÃO DE CIRCUITOS (CALENDÁRIO DE 23 GPs)
+         */
+        function renderTracksGrid() {
+            const grid = document.getElementById('tracks-grid');
+            grid.innerHTML = '';
+
+            TRACKS_DATA.forEach(track => {
+                const isSelected = track.id === gameState.raceConfig.trackId;
+                const card = document.createElement('div');
+                card.className = `f1-card p-3.5 cursor-pointer flex items-center justify-between ${isSelected ? 'selected' : ''}`;
+                card.onclick = () => selectTrack(track.id);
+
+                card.innerHTML = `
+                    <div class="flex items-center gap-3.5">
+                        <div class="flex flex-col items-center justify-center bg-[#121218] border border-[#2a2a35] rounded-lg px-2 py-1 min-w-[46px]">
+                            <span class="text-[9px] font-mono-tech text-gray-400">R${String(track.round).padStart(2, '0')}</span>
+                            <span class="text-xl leading-tight">${track.flag}</span>
+                        </div>
+                        <div>
+                            <div class="font-f1 font-bold text-sm sm:text-base text-white">${track.name}</div>
+                            <div class="text-xs text-gray-400">${track.country} • ${track.length} • ${track.corners} Curvas</div>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-[11px] font-mono-tech bg-[#22222c] px-2.5 py-1 rounded text-emerald-400">
+                            ${track.drsZones.length} ZONA(S) DRS
+                        </span>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        function selectTrack(trackId) {
+            gameState.raceConfig.trackId = trackId;
+            const track = TRACKS_DATA.find(t => t.id === trackId);
+            if (!track) return;
+
+            document.getElementById('track-detail-country').textContent = `ETAPA ${track.round}/23 // ${track.country}`;
+            document.getElementById('track-detail-name').textContent = track.name;
+            document.getElementById('track-detail-flag').textContent = track.flag;
+            document.getElementById('track-detail-desc').textContent = track.desc;
+
+            renderTracksGrid();
+            updateHeaderSummary();
+            drawTrackPreview();
+        }
+
+        function onWeatherChange() {
+            const weather = document.getElementById('race-weather-select').value;
+            gameState.raceConfig.weather = weather;
+            const warn = document.getElementById('rain-tire-warning');
+            if (weather === 'rain') warn.classList.remove('hidden');
+            else warn.classList.add('hidden');
+        }
+
+        function drawTrackPreview() {
+            const canvas = document.getElementById('track-preview-canvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            const track = TRACKS_DATA.find(t => t.id === gameState.raceConfig.trackId);
+            const pts = buildSmoothTrack(track.points, canvas.width - 40, canvas.height - 30, 20, 15);
+
+            // Asfalto
+            ctx.beginPath();
+            pts.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+            ctx.closePath();
+            ctx.strokeStyle = '#3f3f4e';
+            ctx.lineWidth = 14;
+            ctx.lineJoin = 'round';
+            ctx.stroke();
+
+            // Linha central
+            ctx.strokeStyle = '#e10600';
+            ctx.lineWidth = 2.5;
+            ctx.stroke();
+
+            // Linha de largada
+            const start = pts[0];
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(start.x - 4, start.y - 8, 8, 16);
+        }
+
+        function updateHeaderSummary() {
+            const team = TEAMS_DATA.find(t => t.id === gameState.selectedTeamId);
+            const driver = gameState.customDriver || team.drivers[gameState.selectedDriverIdx];
+            const track = TRACKS_DATA.find(t => t.id === gameState.raceConfig.trackId);
+
+            document.getElementById('header-team-dot').style.backgroundColor = gameState.livery.primary;
+            document.getElementById('header-team-name').textContent = team.name;
+            document.getElementById('header-driver-name').textContent = `${driver.name} (#${gameState.livery.number})`;
+            document.getElementById('header-track-name').textContent = track.shortName;
+        }
+
+        /**
+         * GEOMETRIA DO CIRCUITO (CATMULL-ROM SPLINE SUAVIZADA)
+         */
+        function buildSmoothTrack(normPoints, scaleW, scaleH, offsetX = 0, offsetY = 0) {
+            const raw = normPoints.map(p => ({
+                x: p[0] * scaleW + offsetX,
+                y: p[1] * scaleH + offsetY
+            }));
+
+            const smooth = [];
+            const n = raw.length;
+            const segmentsPerEdge = 28;
+
+            for (let i = 0; i < n; i++) {
+                const p0 = raw[(i - 1 + n) % n];
+                const p1 = raw[i];
+                const p2 = raw[(i + 1) % n];
+                const p3 = raw[(i + 2) % n];
+
+                for (let s = 0; s < segmentsPerEdge; s++) {
+                    const t = s / segmentsPerEdge;
+                    const t2 = t * t;
+                    const t3 = t2 * t;
+
+                    const x = 0.5 * (
+                        (2 * p1.x) +
+                        (-p0.x + p2.x) * t +
+                        (2 * p0.x - 5 * p1.x + 4 * p2.x - p3.x) * t2 +
+                        (-p0.x + 3 * p1.x - 3 * p2.x + p3.x) * t3
+                    );
+                    const y = 0.5 * (
+                        (2 * p1.y) +
+                        (-p0.y + p2.y) * t +
+                        (2 * p0.y - 5 * p1.y + 4 * p2.y - p3.y) * t2 +
+                        (-p0.y + 3 * p1.y - 3 * p2.y + p3.y) * t3
+                    );
+                    smooth.push({ x, y });
+                }
+            }
+
+            // Calcula distâncias acumuladas e ângulos tangentes
+            let totalDist = 0;
+            for (let i = 0; i < smooth.length; i++) {
+                const curr = smooth[i];
+                const next = smooth[(i + 1) % smooth.length];
+                const dx = next.x - curr.x;
+                const dy = next.y - curr.y;
+                const dist = Math.hypot(dx, dy);
+                curr.dist = totalDist;
+                curr.angle = Math.atan2(dy, dx);
+                totalDist += dist;
+            }
+            smooth.totalLength = totalDist;
+            return smooth;
+        }
+
+        function getClosestTrackInfo(x, y, waypoints) {
+            let minDist = Infinity;
+            let bestIdx = 0;
+            for (let i = 0; i < waypoints.length; i++) {
+                const dx = x - waypoints[i].x;
+                const dy = y - waypoints[i].y;
+                const d2 = dx * dx + dy * dy;
+                if (d2 < minDist) {
+                    minDist = d2;
+                    bestIdx = i;
+                }
+            }
+            const wp = waypoints[bestIdx];
+            return {
+                index: bestIdx,
+                dist: Math.sqrt(minDist),
+                progress: wp.dist / waypoints.totalLength,
+                waypoint: wp
+            };
+        }
+
+        /**
+         * INÍCIO DA CORRIDA & MONTAGEM DO GRID DE 12 CARROS
+         */
+        function startRace() {
+            gameState.raceConfig.laps = parseInt(document.getElementById('race-laps-select').value);
+            gameState.raceConfig.weather = document.getElementById('race-weather-select').value;
+            gameState.raceConfig.aiDifficulty = parseFloat(document.getElementById('race-ai-select').value);
+
+            document.getElementById('paddock-screen').classList.add('hidden');
+            document.getElementById('podium-screen').classList.add('hidden');
+            document.getElementById('race-screen').classList.remove('hidden');
+
+            const canvas = document.getElementById('race-canvas');
+            resizeRaceCanvas();
+
+            const track = TRACKS_DATA.find(t => t.id === gameState.raceConfig.trackId);
+            // Mundo amplo de 3200 x 2200 pixels para pista larga e curvas de alta velocidade
+            const waypoints = buildSmoothTrack(track.points, 3000, 2000, 150, 150);
+
+            const playerTeam = TEAMS_DATA.find(t => t.id === gameState.selectedTeamId);
+            const playerDriver = gameState.customDriver || playerTeam.drivers[gameState.selectedDriverIdx];
+            const isRain = gameState.raceConfig.weather === 'rain';
+
+            // Monta o grid com o jogador + 11 rivais das principais escuderias
+            const gridDrivers = [];
+            gridDrivers.push({
+                isPlayer: true,
+                name: playerDriver.name,
+                code: playerDriver.code,
+                number: gameState.livery.number,
+                teamName: playerTeam.name,
+                colors: { ...gameState.livery },
+                engine: playerTeam.engine,
+                aero: playerTeam.aero,
+                pace: playerDriver.pace || 94,
+                tire: isRain ? 'inter' : gameState.setup.startTire
+            });
+
+            // Adiciona 11 oponentes variados
+            for (const t of TEAMS_DATA) {
+                for (const d of t.drivers) {
+                    if (gridDrivers.length >= 12) break;
+                    if (!gameState.customDriver && t.id === playerTeam.id && d.code === playerDriver.code) continue;
+                    const randomTires = isRain ? ['inter'] : ['soft', 'medium', 'hard'];
+                    gridDrivers.push({
+                        isPlayer: false,
+                        name: d.name,
+                        code: d.code,
+                        number: d.number,
+                        teamName: t.name,
+                        colors: { primary: t.primary, secondary: t.secondary, helmet: d.helmet },
+                        engine: t.engine,
+                        aero: t.aero,
+                        pace: d.pace,
+                        tire: randomTires[gridDrivers.length % randomTires.length]
+                    });
+                }
+            }
+
+            // Posiciona os carros em formação escalonada no grid de largada (Jogador larga em P6 para emoção)
+            const playerGridSlot = 5;
+            const playerObj = gridDrivers.shift();
+            gridDrivers.splice(playerGridSlot, 0, playerObj);
+
+            const cars = gridDrivers.map((drv, gridIdx) => {
+                // Posição atrás da linha de largada
+                const backOffset = (gridIdx + 1) * 2;
+                const wpIdx = (waypoints.length - backOffset + waypoints.length) % waypoints.length;
+                const wp = waypoints[wpIdx];
+                const sideOffset = (gridIdx % 2 === 0 ? -1 : 1) * 28;
+                const perpAngle = wp.angle + Math.PI / 2;
+
+                return {
+                    ...drv,
+                    gridPos: gridIdx + 1,
+                    x: wp.x + Math.cos(perpAngle) * sideOffset,
+                    y: wp.y + Math.sin(perpAngle) * sideOffset,
+                    angle: wp.angle,
+                    speed: 0,
+                    lap: 1,
+                    lastProgress: wp.dist / waypoints.totalLength,
+                    totalProgress: -(gridIdx + 1) * 0.004,
+                    lapStartTime: 0,
+                    bestLap: Infinity,
+                    tireWear: 100,
+                    ers: 100,
+                    drsActive: false,
+                    drsAvailable: false,
+                    finished: false,
+                    finishTime: 0,
+                    // Parâmetros exclusivos de IA
+                    aiTargetIdx: (wpIdx + 6) % waypoints.length,
+                    aiLaneOffset: sideOffset * 0.6,
+                    aiSkillFactor: (0.85 + (drv.pace / 100) * 0.16) * gameState.raceConfig.aiDifficulty
+                };
+            });
+
+            gameState.race = {
+                active: true,
+                paused: false,
+                countdown: true,
+                finished: false,
+                startTime: 0,
+                elapsedTime: 0,
+                cars,
+                waypoints,
+                roadWidth: track.roadWidth || 230,
+                drsZones: track.drsZones,
+                pitRequested: false,
+                inPitLane: false,
+                pitProgress: 0,
+                particles: [],
+                rainDrops: Array.from({ length: isRain ? 180 : 0 }, () => ({
+                    x: Math.random() * window.innerWidth,
+                    y: Math.random() * window.innerHeight,
+                    len: 10 + Math.random() * 14,
+                    speed: 14 + Math.random() * 8
+                })),
+                bestLapOverall: Infinity,
+                camera: { x: cars[playerGridSlot].x, y: cars[playerGridSlot].y, zoom: 0.92 }
+            };
+
+            document.getElementById('hud-total-laps').textContent = gameState.raceConfig.laps;
+            document.getElementById('hud-weather-badge').textContent = isRain ? '🌧️ CHUVA' : '☀️ SECO';
+            document.getElementById('pit-call-banner').classList.add('hidden');
+            document.getElementById('pit-stop-modal').classList.add('hidden');
+
+            runStartLightsSequence();
+
+            if (animationFrameId) cancelAnimationFrame(animationFrameId);
+            lastFrameTime = performance.now();
+            animationFrameId = requestAnimationFrame(raceLoop);
+        }
+
+        /**
+         * SEQUÊNCIA DAS 5 LUZES VERMELHAS DE LARGADA DA F1
+         */
+        function runStartLightsSequence() {
+            const overlay = document.getElementById('start-lights-overlay');
+            const label = document.getElementById('start-lights-text');
+            overlay.classList.remove('hidden');
+            label.textContent = 'PROCEDIMENTO DE LARGADA FIA';
+
+            for (let i = 1; i <= 5; i++) {
+                document.getElementById(`light-${i}`).style.backgroundColor = '#2a1515';
+                document.getElementById(`light-${i}`).style.boxShadow = 'none';
+            }
+
+            let step = 1;
+            const interval = setInterval(() => {
+                if (!gameState.race.active) {
+                    clearInterval(interval);
+                    return;
+                }
+                if (step <= 5) {
+                    const light = document.getElementById(`light-${step}`);
+                    light.style.backgroundColor = '#ff1100';
+                    light.style.boxShadow = '0 0 22px #ff1100';
+                    step++;
+                } else {
+                    clearInterval(interval);
+                    setTimeout(() => {
+                        if (!gameState.race.active) return;
+                        for (let i = 1; i <= 5; i++) {
+                            document.getElementById(`light-${i}`).style.backgroundColor = '#181820';
+                            document.getElementById(`light-${i}`).style.boxShadow = 'none';
+                        }
+                        label.textContent = 'LUZES APAGADAS — ACELERE!';
+                        gameState.race.countdown = false;
+                        gameState.race.startTime = performance.now();
+                        gameState.race.cars.forEach(c => c.lapStartTime = 0);
+                        triggerTeamRadio('start');
+
+                        setTimeout(() => overlay.classList.add('hidden'), 1100);
+                    }, 500 + Math.random() * 600);
+                }
+            }, 650);
+        }
+
+        function triggerTeamRadio(category) {
+            const msgs = RADIO_MESSAGES[category];
+            if (!msgs) return;
+            const msg = msgs[Math.floor(Math.random() * msgs.length)];
+            document.getElementById('team-radio-msg').textContent = `"${msg}"`;
+        }
+
+        /**
+         * LOOP PRINCIPAL DE SIMULAÇÃO (60 FPS)
+         */
+        function raceLoop(now) {
+            if (!gameState.race.active) return;
+            const dt = Math.min((now - lastFrameTime) / 1000, 0.05);
+            lastFrameTime = now;
+
+            if (!gameState.race.paused && !gameState.race.inPitLane) {
+                updateRacePhysics(dt);
+            }
+            renderRaceScene();
+
+            animationFrameId = requestAnimationFrame(raceLoop);
+        }
+
+        /**
+         * FÍSICA DOS CARROS, PNEUS, DRS, ERS, IA E VOLTAS
+         */
+        function updateRacePhysics(dt) {
+            const race = gameState.race;
+            if (race.countdown) return;
+
+            race.elapsedTime += dt;
+            const isRain = gameState.raceConfig.weather === 'rain';
+            const waypoints = race.waypoints;
+
+            // Atualiza cada carro no grid
+            race.cars.forEach(car => {
+                if (car.finished) {
+                    car.speed *= 0.96;
+                    car.x += Math.cos(car.angle) * car.speed * dt;
+                    car.y += Math.sin(car.angle) * car.speed * dt;
+                    return;
+                }
+
+                const trackInfo = getClosestTrackInfo(car.x, car.y, waypoints);
+                const halfRoad = race.roadWidth * 0.5;
+                const barrierLimit = halfRoad - 14; // Barreira física da pista
+                const onCurb = trackInfo.dist > halfRoad - 26;
+
+                // Colisão com a barreira lateral da pista (impede sair da pista)
+                if (trackInfo.dist > barrierLimit) {
+                    const wp = trackInfo.waypoint;
+                    const nx = (car.x - wp.x) / (trackInfo.dist || 1);
+                    const ny = (car.y - wp.y) / (trackInfo.dist || 1);
+
+                    // Reposiciona suavemente contra o guard-rail
+                    car.x = wp.x + nx * barrierLimit;
+                    car.y = wp.y + ny * barrierLimit;
+
+                    // Alinha parcialmente o ângulo do carro com a barreira para deslizar sem travar
+                    const dot = Math.cos(car.angle) * nx + Math.sin(car.angle) * ny;
+                    if (dot > 0) {
+                        const tx = -ny;
+                        const ty = nx;
+                        const tangentDir = (Math.cos(car.angle) * tx + Math.sin(car.angle) * ty) >= 0 ? 1 : -1;
+                        const wallAngle = Math.atan2(ty * tangentDir, tx * tangentDir);
+                        let angleDiff = wallAngle - car.angle;
+                        while (angleDiff > Math.PI) angleDiff -= Math.PI * 2;
+                        while (angleDiff < -Math.PI) angleDiff += Math.PI * 2;
+                        car.angle += angleDiff * 0.35;
+                        car.speed *= 0.96; // Atrito leve ao raspar no muro
+
+                        // Faíscas ao encostar no guard-rail
+                        if (car.speed > 140 && Math.random() < 0.45) {
+                            race.particles.push({
+                                x: car.x + nx * 10,
+                                y: car.y + ny * 10,
+                                vx: (Math.random() - 0.5) * 90,
+                                vy: (Math.random() - 0.5) * 90,
+                                life: 0.25,
+                                color: '#ffaa00',
+                                size: 2.5
+                            });
+                        }
+                    }
+                }
+
+                // Aderência (Grip) baseada no composto, desgaste e clima
+                const tireSpec = TIRE_SPECS[car.tire] || TIRE_SPECS.medium;
+                let grip = tireSpec.grip * (0.62 + 0.38 * (car.tireWear / 100));
+
+                if (isRain && car.tire !== 'inter') {
+                    grip *= 0.58; // Pneu slick na chuva escorrega bastante
+                } else if (!isRain && car.tire === 'inter') {
+                    grip *= 0.84;
+                }
+
+                // Verifica se o carro está em uma Zona de DRS
+                const inDrsZone = race.drsZones.some(([startP, endP]) => {
+                    if (startP < endP) return trackInfo.progress >= startP && trackInfo.progress <= endP;
+                    return trackInfo.progress >= startP || trackInfo.progress <= endP;
+                });
+
+                // Velocidade máxima base
+                const engineBonus = (car.engine - 85) * 2.1;
+                let topSpeed = 355 + engineBonus;
+
+                if (car.isPlayer) {
+                    // Influência do Setup Aerodinâmico e Modo de Motor
+                    const aeroFactor = (50 - gameState.setup.aero) * 0.45; // Menos asa = +topSpeed
+                    topSpeed += aeroFactor;
+                    if (gameState.setup.engineMode === 'attack') topSpeed += 14;
+                    if (gameState.setup.engineMode === 'eco') topSpeed -= 14;
+
+                    // Disponibilidade de DRS (A partir da volta 2 em zonas de DRS)
+                    car.drsAvailable = car.lap >= 2 && inDrsZone;
+                    if (!car.drsAvailable) car.drsActive = false;
+
+                    if (car.drsActive) topSpeed += 26;
+
+                    // ERS Boost (Tecla Espaço)
+                    const usingErs = inputState.ers && car.ers > 2 && inputState.up;
+                    if (usingErs) {
+                        topSpeed += 28;
+                        car.ers = Math.max(0, car.ers - 26 * dt);
+                    } else {
+                        const regenRate = gameState.setup.engineMode === 'eco' ? 11 : 6.5;
+                        car.ers = Math.min(100, car.ers + regenRate * dt);
+                    }
+
+                    // Aceleração e Frenagem do Jogador
+                    const accelRate = (230 + (car.engine - 85) * 3) * grip;
+                    if (inputState.up) {
+                        car.speed += accelRate * dt;
+                    } else if (inputState.down) {
+                        car.speed -= 420 * dt;
+                    } else {
+                        car.speed *= Math.pow(0.45, dt); // Arrasto aerodinâmico natural
+                    }
+
+                    // Limita velocidade máxima e ré
+                    const currentMax = topSpeed * Math.min(1.05, grip);
+                    car.speed = Math.max(-60, Math.min(currentMax, car.speed));
+
+                    // Esterçamento (Direção) influenciado pelo Setup de Asa
+                    const aeroTurnBonus = 1 + (gameState.setup.aero - 50) * 0.004;
+                    const turnRate = 2.75 * grip * aeroTurnBonus * Math.min(1, Math.abs(car.speed) / 90);
+                    if (inputState.left) car.angle -= turnRate * dt;
+                    if (inputState.right) car.angle += turnRate * dt;
+
+                    // Desgaste gradual dos pneus
+                    const modeWear = gameState.setup.engineMode === 'attack' ? 1.3 : (gameState.setup.engineMode === 'eco' ? 0.75 : 1.0);
+                    const wearDelta = tireSpec.wearRate * modeWear * (Math.abs(car.speed) / 300) * 100 * dt;
+                    car.tireWear = Math.max(10, car.tireWear - wearDelta);
+
+                    if (car.tireWear < 34 && !car.warnedTire) {
+                        car.warnedTire = true;
+                        triggerTeamRadio('tireWear');
+                    }
+
+                    // Fumaça/Spray de água nos pneus
+                    if (Math.abs(car.speed) > 130 && Math.random() < (isRain ? 0.65 : (onCurb ? 0.45 : 0.08))) {
+                        race.particles.push({
+                            x: car.x - Math.cos(car.angle) * 18,
+                            y: car.y - Math.sin(car.angle) * 18,
+                            vx: (Math.random() - 0.5) * 30,
+                            vy: (Math.random() - 0.5) * 30,
+                            life: 0.45,
+                            color: isRain ? 'rgba(190, 230, 255, 0.45)' : 'rgba(210, 210, 210, 0.35)',
+                            size: isRain ? 5 : 4
+                        });
+                    }
+
+                } else {
+                    // INTELIGÊNCIA ARTIFICIAL DOS PILOTOS RIVAIS
+                    const lookAhead = 14;
+                    const targetWp = waypoints[(trackInfo.index + lookAhead) % waypoints.length];
+                    const perp = targetWp.angle + Math.PI / 2;
+                    const targetX = targetWp.x + Math.cos(perp) * car.aiLaneOffset;
+                    const targetY = targetWp.y + Math.sin(perp) * car.aiLaneOffset;
+
+                    const desiredAngle = Math.atan2(targetY - car.y, targetX - car.x);
+                    let diff = desiredAngle - car.angle;
+                    while (diff > Math.PI) diff -= Math.PI * 2;
+                    while (diff < -Math.PI) diff += Math.PI * 2;
+
+                    // Reduz velocidade em curvas fechadas
+                    const cornerFactor = Math.max(0.56, 1 - Math.abs(diff) * 0.72);
+                    car.drsActive = car.lap >= 2 && inDrsZone && Math.abs(diff) < 0.12;
+                    const aiMax = topSpeed * car.aiSkillFactor * cornerFactor * (car.drsActive ? 1.06 : 1.0);
+
+                    car.angle += Math.sign(diff) * Math.min(Math.abs(diff), 3.3 * dt);
+                    if (car.speed < aiMax) car.speed += 225 * grip * dt;
+                    else car.speed -= 340 * dt;
+
+                    car.tireWear = Math.max(20, car.tireWear - tireSpec.wearRate * 65 * dt);
+                }
+
+                // Atualiza posição espacial
+                car.x += Math.cos(car.angle) * car.speed * dt;
+                car.y += Math.sin(car.angle) * car.speed * dt;
+
+                // Contagem de Voltas e Progresso
+                const newInfo = getClosestTrackInfo(car.x, car.y, waypoints);
+                const deltaProg = newInfo.progress - car.lastProgress;
+
+                if (deltaProg < -0.5) {
+                    // Cruzou a linha de chegada completando uma volta!
+                    const lapDuration = race.elapsedTime - car.lapStartTime;
+                    if (car.lap >= 1 && lapDuration > 4) {
+                        if (lapDuration < car.bestLap) car.bestLap = lapDuration;
+                        if (lapDuration < race.bestLapOverall) race.bestLapOverall = lapDuration;
+                    }
+                    car.lapStartTime = race.elapsedTime;
+                    car.lap += 1;
+
+                    if (car.isPlayer) {
+                        // Verifica se pediu Pit Stop
+                        if (race.pitRequested) {
+                            enterPitLane(car);
+                        } else if (car.lap === gameState.raceConfig.laps) {
+                            triggerTeamRadio('finalLap');
+                        }
+                    }
+
+                    // Verifica fim de corrida
+                    if (car.lap > gameState.raceConfig.laps) {
+                        car.finished = true;
+                        car.finishTime = race.elapsedTime;
+                        if (car.isPlayer) {
+                            finishRace();
+                        }
+                    }
+                } else if (deltaProg > 0.5) {
+                    // Andou na contramão cruzando a linha
+                    car.lap = Math.max(1, car.lap - 1);
+                }
+
+                car.lastProgress = newInfo.progress;
+                car.totalProgress = (car.lap - 1) + newInfo.progress;
+            });
+
+            // Colisão suave entre carros (evita sobreposição)
+            for (let i = 0; i < race.cars.length; i++) {
+                for (let j = i + 1; j < race.cars.length; j++) {
+                    const a = race.cars[i];
+                    const b = race.cars[j];
+                    const dx = b.x - a.x;
+                    const dy = b.y - a.y;
+                    const dist = Math.hypot(dx, dy);
+                    const minSep = 26;
+                    if (dist > 0 && dist < minSep) {
+                        const overlap = (minSep - dist) * 0.5;
+                        const nx = dx / dist;
+                        const ny = dy / dist;
+                        a.x -= nx * overlap;
+                        a.y -= ny * overlap;
+                        b.x += nx * overlap;
+                        b.y += ny * overlap;
+                        a.speed *= 0.98;
+                        b.speed *= 0.98;
+                    }
+                }
+            }
+
+            // Ordena classificação em tempo real
+            const sorted = [...race.cars].sort((a, b) => {
+                if (a.finished && b.finished) return a.finishTime - b.finishTime;
+                if (a.finished) return -1;
+                if (b.finished) return 1;
+                return b.totalProgress - a.totalProgress;
+            });
+
+            sorted.forEach((c, idx) => {
+                if (c.isPlayer && c.rank && idx + 1 < c.rank && race.elapsedTime > 4) {
+                    triggerTeamRadio('overtake');
+                }
+                c.rank = idx + 1;
+            });
+
+            // Atualiza Câmera Suave no Jogador
+            const playerCar = race.cars.find(c => c.isPlayer);
+            if (playerCar) {
+                race.camera.x += (playerCar.x - race.camera.x) * 8 * dt;
+                race.camera.y += (playerCar.y - race.camera.y) * 8 * dt;
+                const targetZoom = 0.95 - (Math.abs(playerCar.speed) / 420) * 0.16;
+                race.camera.zoom += (targetZoom - race.camera.zoom) * 3 * dt;
+                updateRaceHUD(playerCar, sorted);
+            }
+
+            // Atualiza Partículas e Chuva
+            race.particles.forEach(p => {
+                p.x += p.vx * dt;
+                p.y += p.vy * dt;
+                p.life -= dt;
+            });
+            race.particles = race.particles.filter(p => p.life > 0);
+
+            if (isRain) {
+                race.rainDrops.forEach(r => {
+                    r.x -= r.speed * 0.35;
+                    r.y += r.speed;
+                    if (r.y > window.innerHeight) {
+                        r.y = -15;
+                        r.x = Math.random() * window.innerWidth;
+                    }
+                });
+            }
+        }
+
+        /**
+         * SISTEMA DE DRS E PIT STOP INTERATIVO
+         */
+        function activateDRS() {
+            const player = gameState.race.cars.find(c => c.isPlayer);
+            if (!player) return;
+            if (player.drsAvailable) {
+                player.drsActive = !player.drsActive;
+                if (player.drsActive) triggerTeamRadio('drs');
+            } else {
+                showToast('DRS disponível apenas a partir da Volta 2 dentro das zonas marcadas em verde!', 'warn');
+            }
+        }
+
+        function requestPitStop() {
+            if (!gameState.race.active || gameState.race.countdown) return;
+            gameState.race.pitRequested = !gameState.race.pitRequested;
+            const banner = document.getElementById('pit-call-banner');
+            if (gameState.race.pitRequested) {
+                banner.classList.remove('hidden');
+                showToast('Box solicitado! Complete a volta atual para entrar nos boxes.', 'info');
+            } else {
+                banner.classList.add('hidden');
+                showToast('Chamada de Box cancelada.');
+            }
+        }
+
+        function enterPitLane(playerCar) {
+            gameState.race.inPitLane = true;
+            gameState.race.pitRequested = false;
+            playerCar.speed = 0;
+            document.getElementById('pit-call-banner').classList.add('hidden');
+            document.getElementById('pit-progress-wrapper').classList.add('hidden');
+            document.getElementById('pit-timer-text').textContent = '0.0s';
+            document.getElementById('pit-stop-modal').classList.remove('hidden');
+        }
+
+        function executePitStop(newTire) {
+            const player = gameState.race.cars.find(c => c.isPlayer);
+            const progWrap = document.getElementById('pit-progress-wrapper');
+            const progBar = document.getElementById('pit-progress-bar');
+            const progPct = document.getElementById('pit-progress-pct');
+            const timerTxt = document.getElementById('pit-timer-text');
+
+            progWrap.classList.remove('hidden');
+            let pct = 0;
+            const interval = setInterval(() => {
+                pct += 5;
+                progBar.style.width = `${pct}%`;
+                progPct.textContent = `${pct}%`;
+                timerTxt.textContent = `${((pct / 100) * 2.4).toFixed(1)}s`;
+
+                if (pct >= 100) {
+                    clearInterval(interval);
+                    player.tire = newTire;
+                    player.tireWear = 100;
+                    player.warnedTire = false;
+                    gameState.race.inPitLane = false;
+                    document.getElementById('pit-stop-modal').classList.add('hidden');
+                    triggerTeamRadio('pitOut');
+                }
+            }, 90);
+        }
+
+        /**
+         * ATUALIZAÇÃO DO HUD DE TELEMETRIA AO VIVO
+         */
+        function updateRaceHUD(player, sortedCars) {
+            document.getElementById('hud-lap').textContent = Math.min(player.lap, gameState.raceConfig.laps);
+            document.getElementById('hud-pos').textContent = `P${player.rank}`;
+
+            if (player.bestLap !== Infinity) {
+                document.getElementById('hud-best-lap').textContent = formatLapTime(player.bestLap);
+            }
+
+            // Velocidade e Marcha simulada (1 a 8)
+            const kmh = Math.round(Math.abs(player.speed) * 0.92);
+            document.getElementById('hud-speed').textContent = kmh;
+            let gear = 'N';
+            if (player.speed < -5) gear = 'R';
+            else if (kmh > 5) gear = Math.min(8, Math.max(1, Math.ceil(kmh / 42)));
+            document.getElementById('hud-gear').textContent = gear;
+
+            // Pneu e Desgaste
+            const tireSpec = TIRE_SPECS[player.tire];
+            const ring = document.getElementById('hud-tire-ring');
+            ring.textContent = tireSpec.label;
+            ring.style.borderColor = tireSpec.color;
+
+            const wearEl = document.getElementById('hud-tire-wear');
+            const wearVal = Math.round(player.tireWear);
+            wearEl.textContent = `${wearVal}%`;
+            wearEl.className = `font-mono-tech font-bold text-sm ${wearVal > 55 ? 'text-emerald-400' : (wearVal > 30 ? 'text-amber-400' : 'text-red-500')}`;
+
+            // ERS & DRS
+            const ersPct = Math.round(player.ers);
+            document.getElementById('hud-ers-pct').textContent = `${ersPct}%`;
+            document.getElementById('hud-ers-bar').style.width = `${ersPct}%`;
+
+            const drsBadge = document.getElementById('hud-drs-badge');
+            if (player.drsActive) {
+                drsBadge.className = 'px-2.5 py-1.5 rounded-lg border border-emerald-400 bg-emerald-500 text-black font-f1 font-bold text-xs shadow-[0_0_12px_#10b981]';
+            } else if (player.drsAvailable) {
+                drsBadge.className = 'px-2.5 py-1.5 rounded-lg border border-emerald-400 bg-emerald-950 text-emerald-300 font-f1 font-bold text-xs animate-pulse';
+            } else {
+                drsBadge.className = 'px-2.5 py-1.5 rounded-lg border border-gray-600 bg-[#1c1c24] text-gray-500 font-f1 font-bold text-xs';
+            }
+
+            // Torre de Classificação Lateral
+            const tower = document.getElementById('timing-tower-list');
+            tower.innerHTML = sortedCars.slice(0, 10).map((c, idx) => {
+                const tSpec = TIRE_SPECS[c.tire];
+                const leader = sortedCars[0];
+                const gap = idx === 0 ? 'LÍDER' : `+${Math.max(0.1, (leader.totalProgress - c.totalProgress) * 68).toFixed(1)}s`;
+                return `
+                    <div class="px-2.5 py-1.5 flex items-center justify-between ${c.isPlayer ? 'bg-[#e10600]/25 border-l-2 border-[#e10600]' : ''}">
+                        <div class="flex items-center gap-2">
+                            <span class="w-4 text-gray-400 font-bold">${idx + 1}</span>
+                            <span class="w-1 h-3.5 rounded-full" style="background:${c.colors.primary}"></span>
+                            <span class="font-bold ${c.isPlayer ? 'text-white' : 'text-gray-200'}">${c.code}</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="text-[10px] text-gray-400">${gap}</span>
+                            <span class="font-bold text-[10px]" style="color:${tSpec.color}">${tSpec.label}</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        /**
+         * RENDERIZAÇÃO DO CIRCUITO, CARROS, CHUVA E MINIMAPA
+         */
+        function renderRaceScene() {
+            const canvas = document.getElementById('race-canvas');
+            const ctx = canvas.getContext('2d');
+            const race = gameState.race;
+            const isRain = gameState.raceConfig.weather === 'rain';
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Fundo de grama/escape ao redor do autódromo
+            ctx.fillStyle = isRain ? '#152218' : '#1b331e';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Aplica câmera dinâmica centralizada no carro do jogador
+            ctx.save();
+            ctx.translate(canvas.width / 2, canvas.height / 2);
+            ctx.scale(race.camera.zoom, race.camera.zoom);
+            ctx.translate(-race.camera.x, -race.camera.y);
+
+            const waypoints = race.waypoints;
+            const roadW = race.roadWidth;
+
+            const traceTrackPath = () => {
+                ctx.beginPath();
+                waypoints.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+                ctx.closePath();
+                ctx.lineJoin = 'round';
+            };
+
+            // 1. Área de escape externa + Barreira metálica (Guard-rail)
+            traceTrackPath();
+            ctx.strokeStyle = '#383d47';
+            ctx.lineWidth = roadW + 46;
+            ctx.stroke();
+
+            // 2. Zebras externas (Vermelho e Branco FIA)
+            traceTrackPath();
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = roadW + 22;
+            ctx.stroke();
+
+            ctx.save();
+            traceTrackPath();
+            ctx.strokeStyle = '#e10600';
+            ctx.lineWidth = roadW + 22;
+            ctx.setLineDash([28, 28]);
+            ctx.stroke();
+            ctx.restore();
+
+            // 3. Asfalto principal largo
+            traceTrackPath();
+            ctx.strokeStyle = isRain ? '#23262e' : '#2d3039';
+            ctx.lineWidth = roadW;
+            ctx.stroke();
+
+            // 4. Linhas brancas de limite de pista (Track Limits FIA)
+            traceTrackPath();
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
+            ctx.lineWidth = roadW - 10;
+            ctx.stroke();
+
+            traceTrackPath();
+            ctx.strokeStyle = isRain ? '#23262e' : '#2d3039';
+            ctx.lineWidth = roadW - 16;
+            ctx.stroke();
+
+            // 5. Linha tracejada do traçado ideal
+            ctx.save();
+            traceTrackPath();
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+            ctx.lineWidth = 3;
+            ctx.setLineDash([24, 34]);
+            ctx.stroke();
+            ctx.restore();
+
+            // 6. Marcação Verde das Zonas de DRS
+            race.drsZones.forEach(([startP, endP]) => {
+                ctx.beginPath();
+                let started = false;
+                waypoints.forEach(wp => {
+                    const p = wp.dist / waypoints.totalLength;
+                    const inside = startP < endP ? (p >= startP && p <= endP) : (p >= startP || p <= endP);
+                    if (inside) {
+                        if (!started) { ctx.moveTo(wp.x, wp.y); started = true; }
+                        else ctx.lineTo(wp.x, wp.y);
+                    } else {
+                        started = false;
+                    }
+                });
+                ctx.strokeStyle = 'rgba(0, 255, 136, 0.25)';
+                ctx.lineWidth = roadW - 24;
+                ctx.stroke();
+            });
+
+            // 7. Linha de Largada / Chegada Quadriculada
+            const startWp = waypoints[0];
+            ctx.save();
+            ctx.translate(startWp.x, startWp.y);
+            ctx.rotate(startWp.angle);
+            const rows = 14;
+            const cellH = roadW / rows;
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < 3; c++) {
+                    ctx.fillStyle = (r + c) % 2 === 0 ? '#ffffff' : '#111111';
+                    ctx.fillRect(-12 + c * 8, -roadW / 2 + r * cellH, 8, cellH);
+                }
+            }
+            ctx.restore();
+
+            // 8. Partículas (Spray de chuva / Fumaça)
+            race.particles.forEach(p => {
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            // 9. Todos os 12 Monopostos de F1
+            race.cars.forEach(car => {
+                const tColor = TIRE_SPECS[car.tire]?.color || '#ef4444';
+                const usingErs = car.isPlayer && inputState.ers && car.ers > 2 && inputState.up;
+                drawF1Car(ctx, car.x, car.y, car.angle, 1.15, car.colors, tColor, car.drsActive, usingErs);
+
+                // Tag com sigla acima do carro
+                ctx.save();
+                ctx.translate(car.x, car.y - 24);
+                ctx.fillStyle = car.isPlayer ? '#e10600' : 'rgba(15, 15, 22, 0.8)';
+                ctx.beginPath();
+                ctx.roundRect(-18, -9, 36, 15, 4);
+                ctx.fill();
+                ctx.fillStyle = '#ffffff';
+                ctx.font = 'bold 10px "JetBrains Mono", monospace';
+                ctx.textAlign = 'center';
+                ctx.fillText(car.code, 0, 2);
+                ctx.restore();
+            });
+
+            ctx.restore();
+
+            // 10. Gotas de chuva na tela (se clima chuvoso)
+            if (isRain) {
+                ctx.strokeStyle = 'rgba(180, 220, 255, 0.45)';
+                ctx.lineWidth = 1.3;
+                ctx.beginPath();
+                race.rainDrops.forEach(r => {
+                    ctx.moveTo(r.x, r.y);
+                    ctx.lineTo(r.x - r.len * 0.35, r.y + r.len);
+                });
+                ctx.stroke();
+            }
+
+            // 11. Atualiza Minimapa Radar
+            renderMinimap();
+        }
+
+        function renderMinimap() {
+            const mini = document.getElementById('minimap-canvas');
+            if (!mini) return;
+            const mctx = mini.getContext('2d');
+            mctx.clearRect(0, 0, mini.width, mini.height);
+
+            const scaleX = mini.width / 3300;
+            const scaleY = mini.height / 2300;
+
+            mctx.beginPath();
+            gameState.race.waypoints.forEach((wp, i) => {
+                const mx = wp.x * scaleX;
+                const my = wp.y * scaleY;
+                if (i === 0) mctx.moveTo(mx, my);
+                else mctx.lineTo(mx, my);
+            });
+            mctx.closePath();
+            mctx.strokeStyle = '#555568';
+            mctx.lineWidth = 3;
+            mctx.stroke();
+
+            gameState.race.cars.forEach(c => {
+                mctx.fillStyle = c.isPlayer ? '#ff2a1f' : c.colors.primary;
+                mctx.beginPath();
+                mctx.arc(c.x * scaleX, c.y * scaleY, c.isPlayer ? 4 : 2.5, 0, Math.PI * 2);
+                mctx.fill();
+            });
+        }
+
+        /**
+         * ENCERRAMENTO DA CORRIDA & PÓDIO OFICIAL
+         */
+        function finishRace() {
+            gameState.race.finished = true;
+            const track = TRACKS_DATA.find(t => t.id === gameState.raceConfig.trackId);
+            const sorted = [...gameState.race.cars].sort((a, b) => a.rank - b.rank);
+            const playerCar = sorted.find(c => c.isPlayer);
+
+            // Salva o resultado no histórico permanente de Carreira & Pódios
+            const { earnedPts, gotFastestLap } = recordRaceResultInCareer(playerCar, track, sorted.length);
+
+            document.getElementById('podium-gp-title').textContent = `RESULTADO OFICIAL — GP ${track.shortName.toUpperCase()}`;
+            document.getElementById('podium-subtitle').textContent = `${track.name} • ${gameState.raceConfig.laps} Voltas`;
+
+            // Preenche Top 3 no Pódio Visual + Miniatura do Carro
+            [1, 2, 3].forEach(pos => {
+                const drv = sorted[pos - 1];
+                if (!drv) return;
+                document.getElementById(`podium-${pos}-name`).textContent = `${drv.name} (#${drv.number})`;
+                document.getElementById(`podium-${pos}-team`).textContent = drv.teamName;
+
+                const carCanvas = document.getElementById(`podium-car-${pos}`);
+                if (carCanvas) {
+                    const cctx = carCanvas.getContext('2d');
+                    cctx.clearRect(0, 0, carCanvas.width, carCanvas.height);
+                    const tColor = TIRE_SPECS[drv.tire]?.color || '#ef4444';
+                    drawF1Car(cctx, carCanvas.width / 2, carCanvas.height / 2, 0, 1.65, drv.colors, tColor, false, false);
+                }
+            });
+
+            // Atualiza Banner de Destaque do Jogador
+            document.getElementById('podium-player-pos-badge').textContent = `P${playerCar.rank}`;
+            document.getElementById('podium-player-pts').textContent = `+${earnedPts} PTS${gotFastestLap ? ' (⚡ Volta Rápida)' : ''}`;
+            if (playerCar.rank === 1) {
+                document.getElementById('podium-player-headline').textContent = 'VITÓRIA SENSACIONAL NO GRANDE PRÊMIO!';
+                document.getElementById('podium-player-sub').textContent = 'Troféu de 1º Lugar adicionado à sua Sala de Troféus!';
+            } else if (playerCar.rank <= 3) {
+                document.getElementById('podium-player-headline').textContent = `PÓDIO CONQUISTADO (${playerCar.rank}º LUGAR)!`;
+                document.getElementById('podium-player-sub').textContent = 'Troféu registrado na sua aba de Carreira & Pódios!';
+            } else {
+                document.getElementById('podium-player-headline').textContent = `CORRIDA CONCLUÍDA EM P${playerCar.rank}`;
+                document.getElementById('podium-player-sub').textContent = 'Seu desempenho foi salvo no histórico da temporada.';
+            }
+
+            if (gameState.race.bestLapOverall !== Infinity) {
+                document.getElementById('podium-fastest-lap').textContent = `Volta Mais Rápida: ${formatLapTime(gameState.race.bestLapOverall)}`;
+            }
+
+            // Tabela Completa de Classificação
+            const pointsTable = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1];
+            const tbody = document.getElementById('podium-table-body');
+            tbody.innerHTML = sorted.map((c, idx) => {
+                const tSpec = TIRE_SPECS[c.tire];
+                let pts = pointsTable[idx] || 0;
+                const hasFastest = c.bestLap !== Infinity && Math.abs(c.bestLap - gameState.race.bestLapOverall) < 0.002 && idx < 10;
+                if (hasFastest) pts += 1;
+
+                const gapTxt = idx === 0
+                    ? formatLapTime(gameState.race.elapsedTime)
+                    : `+${((sorted[0].totalProgress - c.totalProgress) * 65 + idx * 0.8).toFixed(2)}s`;
+
+                return `
+                    <tr class="${c.isPlayer ? 'bg-[#e10600]/20 font-bold text-white' : 'text-gray-300'}">
+                        <td class="py-2.5 px-4">${idx + 1}</td>
+                        <td class="py-2.5 px-4 font-sans">${c.name} <span class="text-xs text-gray-400">(#${c.number})</span> ${hasFastest ? '<span class="text-purple-400" title="Volta Mais Rápida">⚡</span>' : ''}</td>
+                        <td class="py-2.5 px-4 font-sans flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full inline-block" style="background:${c.colors.primary}"></span>
+                            ${c.teamName}
+                        </td>
+                        <td class="py-2.5 px-4">${gapTxt}</td>
+                        <td class="py-2.5 px-4"><span style="color:${tSpec.color}">●</span> ${tSpec.name}</td>
+                        <td class="py-2.5 px-4 text-right text-amber-400 font-bold">+${pts}</td>
+                    </tr>
+                `;
+            }).join('');
+
+            setTimeout(() => {
+                gameState.race.active = false;
+                document.getElementById('podium-screen').classList.remove('hidden');
+            }, 900);
+        }
+
+        function togglePauseRace() {
+            gameState.race.paused = !gameState.race.paused;
+            const btn = document.getElementById('btn-pause-race');
+            btn.innerHTML = gameState.race.paused
+                ? '<i class="fa-solid fa-play"></i> RETOMAR'
+                : '<i class="fa-solid fa-pause"></i> PAUSAR';
+        }
+
+        function abortToPaddock() {
+            gameState.race.active = false;
+            if (animationFrameId) cancelAnimationFrame(animationFrameId);
+            document.getElementById('race-screen').classList.add('hidden');
+            document.getElementById('podium-screen').classList.add('hidden');
+            document.getElementById('paddock-screen').classList.remove('hidden');
+        }
+
+        function returnToPaddock() {
+            abortToPaddock();
+        }
+
+        function formatLapTime(seconds) {
+            const mins = Math.floor(seconds / 60);
+            const secs = Math.floor(seconds % 60);
+            const ms = Math.floor((seconds % 1) * 1000);
+            return `${mins}:${String(secs).padStart(2, '0')}.${String(ms).padStart(3, '0')}`;
+        }
+
+        /**
+         * CONTROLES DE TECLADO, TOUCH E REDIMENSIONAMENTO DE TELA
+         */
+        function resizeRaceCanvas() {
+            const canvas = document.getElementById('race-canvas');
+            if (!canvas) return;
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+
+        window.addEventListener('resize', resizeRaceCanvas);
+
+        function setupInputListeners() {
+            window.addEventListener('keydown', e => {
+                if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
+                    if (gameState.race.active) e.preventDefault();
+                }
+                if (e.code === 'KeyW' || e.code === 'ArrowUp') inputState.up = true;
+                if (e.code === 'KeyS' || e.code === 'ArrowDown') inputState.down = true;
+                if (e.code === 'KeyA' || e.code === 'ArrowLeft') inputState.left = true;
+                if (e.code === 'KeyD' || e.code === 'ArrowRight') inputState.right = true;
+                if (e.code === 'Space') inputState.ers = true;
+                if (e.code === 'KeyE' && gameState.race.active) activateDRS();
+                if (e.code === 'KeyP' && gameState.race.active) requestPitStop();
+            });
+
+            window.addEventListener('keyup', e => {
+                if (e.code === 'KeyW' || e.code === 'ArrowUp') inputState.up = false;
+                if (e.code === 'KeyS' || e.code === 'ArrowDown') inputState.down = false;
+                if (e.code === 'KeyA' || e.code === 'ArrowLeft') inputState.left = false;
+                if (e.code === 'KeyD' || e.code === 'ArrowRight') inputState.right = false;
+                if (e.code === 'Space') inputState.ers = false;
+            });
+
+            // Vínculos Touch para dispositivos móveis
+            const bindTouch = (id, key) => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                el.addEventListener('touchstart', e => { e.preventDefault(); inputState[key] = true; });
+                el.addEventListener('touchend', e => { e.preventDefault(); inputState[key] = false; });
+                el.addEventListener('mousedown', () => inputState[key] = true);
+                el.addEventListener('mouseup', () => inputState[key] = false);
+            };
+
+            bindTouch('touch-left', 'left');
+            bindTouch('touch-right', 'right');
+            bindTouch('touch-gas', 'up');
+            bindTouch('touch-brake', 'down');
+            bindTouch('touch-ers', 'ers');
+        }
+
+        // Exposição explícita no escopo global para botões inline
+        window.switchTab = switchTab;
+        window.startRace = startRace;
+        window.selectTeam = selectTeam;
+        window.selectDriver = selectDriver;
+        window.toggleCustomDriverForm = toggleCustomDriverForm;
+        window.applyCustomDriver = applyCustomDriver;
+        window.updateLiveryFromUI = updateLiveryFromUI;
+        window.resetTeamLivery = resetTeamLivery;
+        window.updateSetupPreview = updateSetupPreview;
+        window.selectStartTire = selectStartTire;
+        window.selectEngineMode = selectEngineMode;
+        window.selectTrack = selectTrack;
+        window.onWeatherChange = onWeatherChange;
+        window.resetCareerStats = resetCareerStats;
+        window.openCareerFromPodium = openCareerFromPodium;
+        window.togglePauseRace = togglePauseRace;
+        window.abortToPaddock = abortToPaddock;
+        window.returnToPaddock = returnToPaddock;
+        window.activateDRS = activateDRS;
+        window.requestPitStop = requestPitStop;
+        window.executePitStop = executePitStop;
+    </script>
+</body>
+</html>
